@@ -24,6 +24,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.15.0/firebas
 import { ref, onValue } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-database.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js';
 import { toTitleCase, auth, database, setDoc, statFormat, skillDecrypt, reload, deleteDoc, showPopup, popupAlert } from './viMethods.js';
+import { openSpellEditor, shareSpell } from './spellEditor.js';
+import { descriptionHtml } from './spellText.js';
 
 let player;
 let wholeChar = {};
@@ -33,7 +35,12 @@ let firstRun = true;
 let wholeSpells;
 let wholeActions;
 
-fetch('https://dnd.axol-apps.com/src/spells.json').then(res => res.json()).then((json) => wholeSpells = json);
+fetch('https://dnd.axol-apps.com/src/spells.json').then(res => res.json()).then((json) =>
+{
+    wholeSpells = json;
+    //Plus the spells the Worker has added from Open5e (shared with the D&D site)
+    return fetch(`${SPELL_SERVICE}/spells`).then(res => res.ok ? res.json() : {}).then((extra) => mergeSpells(wholeSpells, extra)).catch(() => {});
+});
 fetch('https://dnd.axol-apps.com/src/actions.json').then(res => res.json()).then((json) => wholeActions = json);
 
 const charRef = ref(database, 'playerChar/');
@@ -117,6 +124,7 @@ function init()
         if(stat.id.includes("slot")){updateCheckboxes(stat.id.split("level")[1].charAt(0));}
 
         stat.onchange = updateStat;
+        if(stat.type != "checkbox"){stat.oninput = scheduleAutosave;} //Saves after a pause in typing
     }
 
     for(let viewButton of viewButtons)
@@ -712,6 +720,7 @@ function handleExpertise()
  */
 function updateStat()
 {
+    autosaveWaiting.delete(this); //Saved properly below
     let setTo = this.value;
 
     if(setTo == "on")
@@ -777,52 +786,176 @@ function updateStat()
     }
 }
 
-/**
- * Eye icon next to a spell: if the spell is in the site's spell list, shows its details
- * on a card; otherwise opens it on Roll20's compendium in a frame.
- */
-function showSpell()
+/* ------------------------------------------------------------------------------------ *
+ *  Spells missing from the D&D site's spells.json                                       *
+ *  The Cloudflare Worker looks a missing spell up on Open5e, converts it to the sites'  *
+ *  format and keeps it, so this site and the D&D site both have it from then on.        *
+ * ------------------------------------------------------------------------------------ */
+const SPELL_SERVICE = "https://statblock.vitheaxolotl.workers.dev";
+
+/** The spell with this name (any level, any capitalisation): {level, key, spell} or null. */
+function findSpellIn(spells, name)
 {
-    let spellName = toTitleCase(document.getElementById(this.id.slice(0, this.id.length - 4)).value);
-    let link;
-    let spellLevel = this.id;
+    let target = String(name ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+    if(!target){return null;}
 
-    if(spellLevel.includes("can")){spellLevel = "0";}
-    else{spellLevel = spellLevel.slice(3, 4);}
-
-    if(spellName != "")
+    for(let [level, list] of Object.entries(spells ?? {}))
     {
-        if(wholeSpells[spellLevel][spellName])
+        for(let [key, spell] of Object.entries(list ?? {}))
         {
-            let spell = wholeSpells[spellLevel][spellName];
-            document.getElementById("spellTitle").innerHTML = spell["name"];
-            document.getElementById("CT").innerHTML = `Cast Time: ${spell["castTime"]}`;
-            document.getElementById("R").innerHTML = `Range: ${spell["range"]}`;
-            document.getElementById("C").innerHTML = `Components: ${spell["components"]}`;
-            document.getElementById("D").innerHTML = `Duration: ${spell["duration"]}`;
-            if(spell["concentration"] == "true"){document.getElementById("concentration").style.display = "block";}
-            else{document.getElementById("concentration").style.display = "none";}
-            document.getElementById("spellText").innerHTML = spell["description"];
-
-            document.getElementById("frame").style.display = "none";
-            document.getElementById("spellCard").style.display = "flex";
-            document.getElementById("spellFrame").classList.remove("lookupMode");
+            if(key != "hold" && (key.toLowerCase() == target || String(spell?.["name"] ?? "").toLowerCase() == target)){return {level, key, spell};}
         }
+    }
+    return null;
+}
 
-        else
+/** Adds the shared list's spells ({level: {Name: spell}}); an edited spell replaces the built-in copy. */
+function mergeSpells(target, extra)
+{
+    for(let [level, list] of Object.entries(extra ?? {}))
+    {
+        for(let [name, spell] of Object.entries(list ?? {}))
         {
-            spellName.replaceAll(" ", "%20");
-            link = `https://roll20.net/compendium/dnd5e/${spellName}`;
-            document.getElementById("spellLookup").src = link;
-
-            document.getElementById("spellCard").style.display = "none";
-            document.getElementById("frame").style.display = "block";
-            document.getElementById("spellFrame").classList.add("lookupMode"); //A tall box for the web page
+            removeNamed(target, name);
+            (target[level] ??= {})[name] = spell;
         }
-        
-        document.getElementById("spellFrame").classList.remove("invisible");
     }
 }
+
+/** Removes every spell called `name` (any level, any capitalisation). */
+function removeNamed(target, name)
+{
+    let lower = String(name).toLowerCase();
+    for(let list of Object.values(target ?? {}))
+    {
+        for(let key of Object.keys(list ?? {})){if(key != "hold" && key.toLowerCase() == lower){delete list[key];}}
+    }
+}
+
+/** Finds a spell in the list, or through the Worker (which adds it for next time). */
+async function findSpell(name)
+{
+    let have = findSpellIn(wholeSpells, name);
+    if(have){return have;}
+
+    try
+    {
+        let response = await fetch(`${SPELL_SERVICE}/spell?name=${encodeURIComponent(String(name).trim())}`);
+        if(!response.ok){return null;}
+        let data = await response.json();
+        if(!data?.spell){return null;}
+        if(wholeSpells){(wholeSpells[data.level] ??= {})[data.spell.name] = data.spell;}
+        return {level: data.level, key: data.spell.name, spell: data.spell};
+    }
+    catch(error)
+    {
+        console.error("Spell lookup failed:", error);
+        return null;
+    }
+}
+
+/**
+ * Eye icon next to a spell: shows its card on a parchment popup (any capitalisation, any level),
+ * with Edit next to Done. A spell that isn't in the list is looked up on Open5e through the
+ * Worker; if that hasn't got it either, it offers Create it, or Roll20 in a new tab (Roll20
+ * won't open inside the site). Both popups are drawn full size on the main page.
+ */
+async function showSpell()
+{
+    let slot = document.getElementById(this.id.slice(0, this.id.length - 4));
+    let spellName = slot.value.trim();
+    if(spellName == ""){return;}
+    let slotLevel = this.id.startsWith("can") ? "0" : this.id.slice(3, 4);
+
+    let found = await findSpell(spellName);
+
+    if(found)
+    {
+        let spell = found.spell;
+        let line = (label, value) => `<p class="card-text">${label}: ${value ?? ""}</p>`;
+        let choice = await showPopup({boxClass: "popupSpell", dismissValue: true, buttons: [{label: "Edit", value: "edit"}, {label: "Done", value: true, primary: true}], html:
+            `<div class="card-body notes">
+                <h5 class="card-title">${spell["name"]}</h5>
+                ${line("Cast Time", spell["castTime"])}
+                ${line("Range", spell["range"])}
+                ${line("Components", spell["components"])}
+                ${line("Duration", spell["duration"])}
+                ${spell["concentration"] == "true" ? `<p class="card-text">Concentration</p>` : ""}
+                ${descriptionHtml(spell["description"])}
+            </div>`});
+        if(choice == "edit"){editSharedSpell(spell, found.level, slot);}
+    }
+
+    else
+    {
+        let title = toTitleCase(spellName);
+        let choice = await showPopup({title, message: `${title} isn't in the spell list yet. Create it to add it for everyone.`, dismissValue: true,
+            buttons: [{label: "Create it", value: "create", primary: true}, {label: "Open on Roll20", value: "roll20"}, {label: "Done", value: true}]});
+        if(choice == "create"){editSharedSpell({name: title}, slotLevel, slot);}
+        else if(choice == "roll20"){window.open(`https://roll20.net/compendium/dnd5e/${encodeURIComponent(title)}`, "_blank", "noopener");}
+    }
+}
+
+/**
+ * The spell editor (spellEditor.js) for the shared spell list (this site and the D&D site):
+ * Edit on a spell card, or Create it for a missing one. Saving replaces the spell for everyone;
+ * if the name changed, the spell box on this sheet follows.
+ */
+function editSharedSpell(spell, level, slot)
+{
+    let isNew = !spell?.description;
+    openSpellEditor({kind: "spell", entry: isNew ? {name: spell?.name ?? ""} : spell, group: level,
+        title: isNew ? `New spell: ${spell?.name ?? ""}` : `Edit ${spell.name}`,
+        onSave: async (values) =>
+        {
+            let data = await shareSpell(values);
+            removeNamed(wholeSpells, data.spell.name);
+            ((wholeSpells ??= {})[data.level] ??= {})[data.spell.name] = data.spell;
+
+            if(slot && slot.value.trim().toLowerCase() != data.spell.name.toLowerCase())
+            {
+                slot.value = data.spell.name;
+                updateStat.call(slot);
+            }
+            return `Saved ${data.spell.name}. Everyone on this site and the D&D site now has this version.`;
+        }});
+}
+
+/* ------------------------------------------------------------------------------------ *
+ *  Autosave                                                                             *
+ *  Typing saves on its own 1.5 seconds after the last key, and straight away if the     *
+ *  page is closed or hidden, so nothing is lost when someone closes the tab without     *
+ *  clicking out of a box. It saves exactly what's typed; the usual tidy-up (bullets,    *
+ *  recalculated modifiers) still happens when they click out of the box.                *
+ * ------------------------------------------------------------------------------------ */
+const AUTOSAVE_DELAY = 1500;
+let autosaveTimer = null;
+let autosaveWaiting = new Set(); //Boxes typed in since their last save
+
+function scheduleAutosave()
+{
+    autosaveWaiting.add(this);
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(autosaveNow, AUTOSAVE_DELAY);
+}
+
+function autosaveNow()
+{
+    clearTimeout(autosaveTimer);
+    if(!sheet?.[0] || !sheet?.[1]){autosaveWaiting.clear(); return;} //No sheet open
+
+    for(let box of autosaveWaiting)
+    {
+        setDoc(`playerChar/${sheet[0]}/${sheet[1]}/stats/${box.id}`, box.value);
+    }
+
+    autosaveWaiting.clear();
+}
+
+//Closing the tab, switching tabs or leaving the page: save whatever is waiting now
+window.addEventListener("pagehide", autosaveNow);
+document.addEventListener("visibilitychange", () => {if(document.visibilityState == "hidden"){autosaveNow();}});
+try{parent.addEventListener("pagehide", autosaveNow);}catch(e){}
 
 /**
  * Closes the spell popup.
