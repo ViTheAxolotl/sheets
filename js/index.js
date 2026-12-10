@@ -513,7 +513,7 @@ async function deletePreset(display, title)
 }
 
 /**
- * Rolls a preset. Unless it's a save, rolls to hit first (with advantage/disadvantage if
+ * Rolls a preset. Healing ("heal") just rolls the healing. Unless it's a save, rolls to hit first (with advantage/disadvantage if
  * chosen) and asks whether it hit; if it did, rolls every damage row and shows the total
  * for each damage type.
  */
@@ -522,8 +522,9 @@ async function rollPreset(data)
     let display = "";
     let accModifier = data.accuracyBonus;
     let hit;
+    let healing = accModifier == "heal";
 
-    if(accModifier != "save")
+    if(accModifier != "save" && !healing)
     {
         accModifier = accModifier.split("$");
 
@@ -566,7 +567,7 @@ async function rollPreset(data)
         if(!hit){return;}
     }
 
-    display = `${charName} does `;
+    let parts = [];
 
     for(let roll of data.rolls)
     {
@@ -591,13 +592,19 @@ async function rollPreset(data)
 
         modifier = parseInt(modifier);
         let userRoll = parseInt(diceRoller(`${quantity}`, `${type}`, `${modifier}`, "finalResult"));
-
-        display += `${userRoll} (${userRoll-modifier}+${modifier}) ${damageType} damage, `;
+        let detail = `${userRoll} (${userRoll-modifier}+${modifier})`.replaceAll("+-", "-");
+        parts.push(healing ? detail : `${detail} ${damageType} damage`);
     }
 
-    display += `to the target, using their ${data.name} attack.`;
-    display = display.replaceAll("++", "+");
-    popupAlert(display, `${data.name}: damage`);
+    if(healing)
+    {
+        popupAlert(`${charName} heals the target for ${parts.join(" + ")} hit points with ${data.name}.`, `${data.name}: healing`);
+    }
+
+    else
+    {
+        popupAlert(`${charName} does ${parts.join(", ")} to the target, using their ${data.name} attack.`, `${data.name}: damage`);
+    }
 }
 
 window.rollPreset = rollPreset;
