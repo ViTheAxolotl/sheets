@@ -1708,3 +1708,72 @@ body.embedded #siteList > #story
 }
 #uploadBTN::file-selector-button:hover { border-color: var(--brass); }
 
+/* Spell card popup (stats.js showSpell): drawn on the main page at full size, like the D&D site */
+.popupBox.popupSpell { width: min(760px, 100%); }
+.popupSpell .card-body { text-align: left; font-size: 1.05rem; }
+.popupSpell .card-title { text-align: center; }
+.popupSpell .card-text { margin: 4px 0; }
+.popupBox.popupTall { width: min(1000px, 100%); height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.popupTall .popupBody { flex: 1; min-height: 0; }
+.popupFrame { width: 100%; height: 100%; border: 1px solid var(--brass-dim); background: #fff; }
+
+/* ---- Spell / ability editor popup (js/spellEditor.js): drawn full size on the main page ---- */
+.popupBox.popupSpellEditor { width: min(880px, 100%); text-align: left; }
+.popupSpellEditor .popupTitle { text-align: center; }
+.popupSpellEditor .popupMessage { max-width: none; text-indent: 0; }
+.popupSpellEditor .popupMessage.error { color: #ff8a80; }
+.popupSpellEditor details { margin: 0 0 12px; }
+.popupSpellEditor summary { cursor: pointer; color: #e6c77e; margin-bottom: 8px; }
+#sePaste { width: 100%; min-height: 140px; padding: 8px; resize: vertical; }
+#seForm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+#seForm .seField { display: flex; flex-direction: column; gap: 3px; margin: 0; }
+#seForm .seField input, #seForm .seField select { width: 100%; padding: 5px; }
+#seForm .seWide { grid-column: 1 / -1; }
+#seForm .seCheck { display: flex; align-items: center; gap: 8px; margin: 0; }
+#seForm .seCheck input { width: 20px; height: 20px; flex: none; }
+#seDesc { width: 100%; min-height: 220px; padding: 8px; resize: vertical; }
+.popupSpellEditor .seHelp .tagHelp { color: var(--parchment); max-height: 300px; overflow-y: auto; }
+
+/* Bullet lists ({@Choice}) in the spell card popup (spellText.js descriptionHtml) */
+.popupSpell .cardList { margin: 4px 0 4px 2.2em; padding: 0; }
+.popupSpell .cardList li { text-indent: 0; margin: 3px 0; padding-left: .3em; color: var(--ink); line-height: 1.6; }
+
+/* Top bar on phones (menu collapsed): logo | menu button | name, the menu button in the exact
+   middle and the logo and name the same distance from their edges. The opened menu drops
+   below the row. */
+@media (max-width: 991.98px)
+{
+    nav.navbar > .container-fluid { display: flex; flex-wrap: wrap; align-items: center; }
+    nav.navbar > .container-fluid > .navbar-brand:first-child { flex: 1 1 0; margin: 0; padding: 0; }
+    nav.navbar > .container-fluid > .navbar-toggler { order: 2; flex: 0 0 auto; }
+    nav.navbar > .container-fluid > #navbarScrollingDropdown,
+    nav.navbar > .container-fluid > .navbar-brand.ms-lg-auto
+    {
+        order: 3;
+        flex: 1 1 0;
+        display: flex;
+        justify-content: flex-end;
+        min-width: 0 !important;
+        margin: 0;
+        padding: 0 !important;
+        border: 0;
+    }
+    nav.navbar > .container-fluid > #navbarScrollingDropdown button,
+    nav.navbar > .container-fluid > .navbar-brand.ms-lg-auto button { margin: 0; }
+    nav.navbar > .container-fluid > .navbar-collapse { order: 4; }
+    nav.navbar > .container-fluid > .dropdown-menu { order: 5; }
+}
+
+/* Long-press works as right-click on phones (see viMethods.js), so the phone's own
+   long-press menu / picture menu / text selection is turned off on the labels and eye icons
+   that roll (text boxes are left alone so typing in them still works) */
+.expertise, #initLabel, .viewSpell
+{
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* Closed popups are taken out of the page completely, not just hidden: iPhones can still
+   paint a hidden popup's dark full-screen background over the page */
+#cover.invisible, #spellFrame.invisible { display: none !important; }

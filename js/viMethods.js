@@ -245,6 +245,68 @@ export function createCard(title, text, location)
     }
 }
 
+/* ------------------------------------------------------------------------------------ *
+ *  Long-press = right-click on phones                                                  *
+ *  Phones have no right button (and iPhones never send a right-click), so holding a    *
+ *  finger still for half a second sends one to whatever is under it: the map ruler,   *
+ *  the sheet's right-click rolls (stats, initiative, spells, actions) and so on.        *
+ *  Moving the finger (scrolling) cancels it, and the tap that ends a long-press isn't  *
+ *  also counted as a click. Android's own long-press right-click isn't doubled.        *
+ * ------------------------------------------------------------------------------------ */
+(function longPressRightClick()
+{
+    if(typeof window == "undefined" || !("ontouchstart" in window) || window.longPressReady){return;}
+    window.longPressReady = true;
+
+    const HOLD_MS = 500;
+    const SLOP = 10; //How far (px) the finger may wander and still count as holding still
+    let timer = null, start = null, fired = false, touching = false;
+    let cancel = () => {clearTimeout(timer); timer = null;};
+
+    document.addEventListener("touchstart", (e) =>
+    {
+        cancel();
+        fired = false;
+        touching = e.touches.length == 1;
+        if(!touching){return;}
+
+        let t = e.touches[0];
+        start = {x: t.clientX, y: t.clientY, target: e.target};
+        timer = setTimeout(() =>
+        {
+            timer = null;
+            fired = true;
+            let target = document.elementFromPoint(start.x, start.y) ?? start.target;
+            target.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true, view: window, clientX: start.x, clientY: start.y, screenX: start.x, screenY: start.y, button: 2, buttons: 2}));
+            try{navigator.vibrate?.(15);}catch(err){}
+        }, HOLD_MS);
+    }, {passive: true});
+
+    document.addEventListener("touchmove", (e) =>
+    {
+        let t = e.touches[0];
+        if(start && t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > SLOP){cancel();}
+    }, {passive: true});
+
+    document.addEventListener("touchend", (e) =>
+    {
+        cancel();
+        touching = false;
+        if(fired){e.preventDefault();} //The long-press already acted: no click as well
+    }, {passive: false});
+
+    document.addEventListener("touchcancel", () => {cancel(); touching = false;}, {passive: true});
+
+    //Android sends its own right-click on a long-press: use whichever comes first, not both
+    document.addEventListener("contextmenu", (e) =>
+    {
+        if(!e.isTrusted || !touching){return;}
+        if(fired){e.preventDefault(); e.stopImmediatePropagation(); return;}
+        cancel();
+        fired = true;
+    }, true);
+})();
+
 /**
  * Writes `toChange` to the database at `path`, replacing whatever was there.
  * Every save on the site goes through here (e.g. setDoc("currentMap/Ben/currentHp", "12")).
@@ -408,8 +470,11 @@ export function createLabel(name)
  *   message: text (line breaks kept)      buttons: [{label, value, primary}]
  *   input:   {value, placeholder}  adds a text box; its text is the result of a primary button
  *   copy:    true adds a Copy button that copies the input's text
+ *   html:    trusted markup from the site's own data (e.g. a spell card)
+ *   boxClass: extra class for the box (popupSpell, popupTall)
+ *   stayOpen: true means clicking outside or Esc doesn't close it (the spell editor)
  */
-export function showPopup({title = "", message = "", buttons = [{label: "Done", value: true, primary: true}], input = null, copy = false, dismissValue = null} = {})
+export function showPopup({title = "", message = "", html = "", boxClass = "", buttons = [{label: "Done", value: true, primary: true}], input = null, copy = false, dismissValue = null, stayOpen = false} = {})
 {
     let doc = document;
     try{if(window.top.document.body){doc = window.top.document;}}catch(e){} //Same site: draw on the top page
@@ -419,10 +484,11 @@ export function showPopup({title = "", message = "", buttons = [{label: "Done", 
         let el = (tag, cls, text) => {let e = doc.createElement(tag); if(cls){e.className = cls;} if(text != undefined){e.textContent = text;} return e;};
 
         let backdrop = el("div", "popupBackdrop");
-        let box = el("div", "popupBox");
+        let box = el("div", ("popupBox " + boxClass).trim());
         box.setAttribute("role", "dialog");
         if(title){box.appendChild(el("h3", "popupTitle", title));}
         if(message){box.appendChild(el("p", "popupMessage", message));}
+        if(html){let body = el("div", "popupBody"); body.innerHTML = html; box.appendChild(body);}
 
         let field = null;
         if(input)
@@ -458,7 +524,7 @@ export function showPopup({title = "", message = "", buttons = [{label: "Done", 
 
         let keys = (e) =>
         {
-            if(e.key == "Escape"){e.preventDefault(); close(dismissValue);}
+            if(e.key == "Escape" && !stayOpen){e.preventDefault(); close(dismissValue);}
             else if(e.key == "Enter" && (doc.activeElement == field || !field))
             {
                 let primary = buttons.find((b) => b.primary) ?? buttons[buttons.length - 1];
@@ -476,7 +542,7 @@ export function showPopup({title = "", message = "", buttons = [{label: "Done", 
         }
         box.appendChild(row);
 
-        backdrop.onclick = (e) => {if(e.target == backdrop){close(dismissValue);}};
+        backdrop.onclick = (e) => {if(e.target == backdrop && !stayOpen){close(dismissValue);}}; //stayOpen: only its own buttons close it
         backdrop.appendChild(box);
         doc.body.appendChild(backdrop);
         doc.addEventListener("keydown", keys, true);
