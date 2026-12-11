@@ -26,10 +26,20 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/fi
 import { toTitleCase, auth, database, setDoc, statFormat, skillDecrypt, reload, deleteDoc, showPopup, popupAlert } from './viMethods.js';
 import { openSpellEditor, shareSpell } from './spellEditor.js';
 import { descriptionHtml } from './spellText.js';
-import { richEditors, richToCodes } from './richText.js';
+import { richEditors, alignBottoms, richToCodes } from './richText.js';
 
 //The big multi-line boxes (Features, Equipment, Backstory...) get the formatting toolbar
 richEditors("textarea.stat");
+
+//Boxes that sit side by side end on the same line (bottom of page 1, the two Allies boxes,
+//Backstory beside Treasure), whatever the screen size or font
+const SHEET_ROWS = [["profAndLang", "equipment", "feats"], ["ally1", "ally2"], ["characterBackstory", "treasure"]];
+let lineUpBoxes = () => alignBottoms(SHEET_ROWS);
+lineUpBoxes();
+document.fonts?.ready.then(lineUpBoxes);
+window.addEventListener("load", lineUpBoxes);
+window.addEventListener("resize", () => {clearTimeout(lineUpBoxes.wait); lineUpBoxes.wait = setTimeout(lineUpBoxes, 150);});
+setTimeout(lineUpBoxes, 1500); //Once the sheet has filled in
 
 let player;
 let wholeChar = {};
