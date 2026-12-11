@@ -26,6 +26,10 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/fi
 import { toTitleCase, auth, database, setDoc, statFormat, skillDecrypt, reload, deleteDoc, showPopup, popupAlert } from './viMethods.js';
 import { openSpellEditor, shareSpell } from './spellEditor.js';
 import { descriptionHtml } from './spellText.js';
+import { richEditors, richToCodes } from './richText.js';
+
+//The big multi-line boxes (Features, Equipment, Backstory...) get the formatting toolbar
+richEditors("textarea.stat");
 
 let player;
 let wholeChar = {};
@@ -495,6 +499,7 @@ function removePlur(name)
  */
 function decryptSpellOrAction(descText, name)
 {
+    descText = richToCodes(descText); //Plain text with roll codes, even if written with formatting
     let preset = {"name": name, "accuracyBonus": "0", "rolls" : [{"damageType": "Weapon", "modifier": "+0", "qty": 1, "type": "d6"}]};
     let damageTypes = ["Slashing", "Piercing", "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Poison", "Psychic", "Radiant", "Thunder"];
     
@@ -510,8 +515,19 @@ function decryptSpellOrAction(descText, name)
         descText = descText.replaceAll("&Proficiency)", "+$proficiency$");
     }
 
+    //Healing spells don't attack: no to-hit roll, they just heal. It's healing when the sentence
+    //with the dice says someone regains hit points and nobody takes damage in it (so Vampiric
+    //Touch and Chill Touch, which also mention regaining hit points, are still attacks)
+    let diceSentence = (descText.match(/[^.]*\{@damage[^}]*\}[^.]*/) ?? [""])[0].replace(/\{@damage[^}]*\}/, "");
+    let healing = /\bregains?\b/i.test(diceSentence) && !/\btakes?\b|\bdamage\b/i.test(diceSentence);
+
     let toHit = descText.match(/{([^}]+)toHit}/);
-    if (toHit) 
+    if (healing)
+    {
+        preset.accuracyBonus = "heal";
+    }
+
+    else if (toHit) 
     {
         preset.accuracyBonus = toHit[1].trim();
     }
@@ -576,6 +592,7 @@ function decryptSpellOrAction(descText, name)
                     preset["rolls"][0]["damageType"] = damageType;
                 }
             }
+            if(healing){preset["rolls"][0]["damageType"] = "Healing";}
 
             return preset;
         }
@@ -729,7 +746,7 @@ function updateStat()
         setStats(this);
     }
 
-    else if(setTo.includes("\n"))
+    else if(setTo.includes("\n") && !this.richEditor) //Plain multi-line text (formatting boxes save their own lists)
     {
         setTo = setTo.split("\n");
 
@@ -972,22 +989,21 @@ function handleExit()
 function handleRightClickRoll(e, type)
 {
     let clicked = e.currentTarget.id
+    let note = "";
     let modifier;
     let mod;
 
     switch(type)
     {
         case "stat": 
-            if(e.currentTarget.innerHTML.includes("+"))
-            {
-                modifier = e.currentTarget.innerHTML.slice(e.currentTarget.innerHTML.indexOf("+"));
-            }
-            
-            else
-            {
-                modifier = e.currentTarget.innerHTML.slice(e.currentTarget.innerHTML.indexOf("-"));
-            }
+        {
+            //The label's text, e.g. "Perception: +6 (Expertise)": just the +6 (its page code isn't shown)
+            let label = e.currentTarget.textContent;
+            let found = label.match(/[+-]\s*\d+/);
+            modifier = found ? found[0].replace(/\s/g, "") : "+0";
+            if(/expertise/i.test(label)){note = " (Expertise)";}
             break;
+        }
 
         case "init":
             modifier = document.getElementById("Initiative").value;
@@ -999,6 +1015,6 @@ function handleRightClickRoll(e, type)
     let random = Math.random();
     let roll = Math.floor(random * (20) + 1) + mod; //Gives random roll
 
-    popupAlert(`Rolled (${roll-mod})${modifier} = ${roll} for ${toTitleCase(clicked)}.`, "Roll");
+    popupAlert(`Rolled (${roll-mod})${modifier} = ${roll} for ${toTitleCase(clicked)}${note}.`, "Roll");
     return false;
 }
