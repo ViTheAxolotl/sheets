@@ -2016,3 +2016,49 @@ textarea.rtSource { display: none !important; }
 .rtInner { display: flex; flex-direction: column; height: 100%; }
 #statPastePreview.statForm .rtBox, #interactiveScreen .rtBox { display: block; width: 100%; }
 .rtMenu { position: fixed; top: 0; left: 0; z-index: 4000; }
+
+/* Full screen (fullScreen.js): icon-only button, and the sheet filling the screen */
+.fullBtn
+{
+    width: 50px;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: top;
+    color: white;
+}
+.fullBtn svg
+{
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.fullArea.isFull
+{
+    position: fixed !important;
+    inset: 0;
+    z-index: 2500;
+    margin: 0 !important;
+    display: block !important;
+    overflow: auto;
+    padding: 8px 8px 70px;
+    background: var(--oak-deep, #1a120d);
+}
+.fullArea.isFull #sheet { overflow-x: clip; }
+.fullArea.isFull #sheetFullBtn
+{
+    position: fixed;
+    top: 10px;
+    right: 18px;
+    z-index: 2600;
+    margin: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+}
+body.fullOpen { overflow: hidden; }

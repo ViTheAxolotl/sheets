@@ -18,6 +18,7 @@
 import { ref, onValue } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-database.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js';
 import { toTitleCase, auth, database, setDoc, reload, deleteDoc, handleImageUpload, clenseInput, popupAlert, popupConfirm } from './viMethods.js';
+import { fullScreenButton, isFull } from './fullScreen.js';
 
 let player;
 let wholeChar = {};
@@ -716,6 +717,7 @@ function init()
     document.getElementById("addButton").onclick = handleCreateNewSheet;
     let buttons = document.getElementsByClassName("inOrDe");
     for(let button of buttons){button.onclick = handleButton;}
+    fullScreenButton(document.getElementById("sheetFullBtn"), document.getElementById("sheetArea"), {onChange: () => applySheetZoom(wholeChar?.[player]?.["zoomSheetLevel"] || 100)});
 
     if(htmlInfo.includes("?"))
     {
@@ -994,12 +996,20 @@ function applySheetZoom(level)
     if(!frame || !level){return;}
 
     let scale = level / 100;
-    let shown = 125;              //Height the sheet should take on screen, in vh
-    let layout = shown / scale;   //Height before scaling
-
     frame.style.transformOrigin = "left top";
     frame.style.transform = `scale(${scale})`;
     frame.style.width = `${100 / scale}%`;
+
+    if(isFull(document.getElementById("sheetArea"))) //Full screen: down to just above the zoom buttons
+    {
+        let shownPx = Math.max(200, window.innerHeight - 90);
+        frame.style.height = `${shownPx / scale}px`;
+        frame.style.marginBottom = `-${shownPx / scale - shownPx}px`;
+        return;
+    }
+
+    let shown = 125;              //Height the sheet should take on screen, in vh
+    let layout = shown / scale;   //Height before scaling
     frame.style.height = `${layout}vh`;
     frame.style.marginBottom = `-${layout - shown}vh`;
 }
