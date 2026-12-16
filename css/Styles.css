@@ -2095,9 +2095,9 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .rtEdit ul.rtChecklist > li::before { cursor: pointer; }
 
 /* ---- Import a character sheet (sheetImport.js; same as the D&D site): the bar at the bottom of a sheet, the Import button on the home page, and its popups ---- */
-.sheetImportBar { margin-top: 10px; padding: 16px; text-align: center; }
-.sheetImportBar .gridButton { width: auto; min-width: 360px; padding: 0 24px; font-size: 1.3rem; }
-.sheetImportNote { margin: 8px 0 0; color: var(--ink-soft); text-indent: 0; }
+/* Share and Import Sheet side by side at the top of a sheet */
+.sheetTopButtons { display: flex; justify-content: center; gap: 12px; }
+.sheetTopButtons .gridButton { margin: 0; }
 .importBox { text-align: left; }
 .importPart { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--brass-dim); border-radius: 6px; background: var(--oak-deep); }
 .importPart h5 { margin: 0 0 6px; color: #e6c77e; font-family: var(--font-display); }

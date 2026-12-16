@@ -187,7 +187,7 @@ function init()
 }
 
 /**
- * "Import from D&D Beyond, Roll20 or PDF" at the bottom of the sheet: replaces this sheet with one
+ * "Import Sheet", next to Share at the top of the sheet: replaces this sheet with one
  * made elsewhere (sheetImport.js shows what changes first), then redraws. The sheet keeps its
  * place in the list (its key); the Character Name shown on it becomes the imported name.
  */
