@@ -913,7 +913,7 @@ function handleCreateNewSheet()
     `
         <h6 style="display: inline; margin: 5px;" class = "text-brass">Character's Name:</h6><input style="display: inline;" id="name"/>
         <button id="done">Create!</button>
-        <div class="center"><button id="importButton" class="gridButton importHomeBtn" type="button" title="Make or update a sheet from D&amp;D Beyond, Roll20 or a PDF">Import from D&amp;D Beyond, Roll20 or PDF</button></div>
+        <div class="center"><button id="importButton" class="gridButton importHomeBtn" type="button" title="Make or update a sheet from D&amp;D Beyond, Roll20 or a PDF">Import Sheet</button></div>
     `;
     document.getElementById("done").onclick = createNewSheet;
     document.getElementById("importButton").onclick = handleImport;
