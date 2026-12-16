@@ -313,7 +313,7 @@ export function createCard(title, text, location)
  */
 export function setDoc(path, toChange)
 {
-    set(ref(database, path), toChange); 
+    return set(ref(database, path), toChange); //(a promise: await it to know the save is done)
 }
 
 /**
@@ -321,7 +321,7 @@ export function setDoc(path, toChange)
  */
 export function deleteDoc(path)
 {
-    set(ref(database, path), null);
+    return set(ref(database, path), null);
 }
 
 /**

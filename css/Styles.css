@@ -2093,3 +2093,34 @@ ul.rtChecklist > li.rtDone::before
 }
 ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-color: rgba(43, 29, 18, .55); color: rgba(43, 29, 18, .7); }
 .rtEdit ul.rtChecklist > li::before { cursor: pointer; }
+
+/* ---- Import a character sheet (sheetImport.js; same as the D&D site): the bar at the bottom of a sheet, the Import button on the home page, and its popups ---- */
+.sheetImportBar { margin-top: 10px; padding: 16px; text-align: center; }
+.sheetImportBar .gridButton { width: auto; min-width: 360px; padding: 0 24px; font-size: 1.3rem; }
+.sheetImportNote { margin: 8px 0 0; color: var(--ink-soft); text-indent: 0; }
+.importBox { text-align: left; }
+.importPart { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--brass-dim); border-radius: 6px; background: var(--oak-deep); }
+.importPart h5 { margin: 0 0 6px; color: #e6c77e; font-family: var(--font-display); }
+.importPart .campaignLine { justify-content: flex-start; flex-wrap: nowrap; margin: 0; }
+.importPart .campaignLine .popupInput { flex: 1; min-width: 0; margin: 0; }
+.importPart .campaignLine .gridButton { flex: none; width: auto; margin: 0; padding: 0 14px; }
+.importFile { display: block; width: 100%; margin: 4px 0; color: var(--parchment); }
+.importHint { margin: 6px 0 0; font-size: .92rem; color: var(--parchment-dim); text-indent: 0; }
+.importStatus { text-align: center; }
+.popupBox.importPreview { width: min(900px, 100%); }
+.importPreview .popupBody { text-align: left; }
+.importFrom { margin: 0 0 8px; text-align: center; }
+.importChanges { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-size: .95rem; }
+.importChanges th, .importChanges td { padding: 4px 8px; border-bottom: 1px solid var(--brass-dim); vertical-align: top; }
+.importChanges thead th { color: #e6c77e; }
+.importChanges tbody th { width: 24%; color: var(--parchment-dim); font-weight: normal; }
+.importChanges tr.changed td:last-child { color: #fff3d0; font-weight: bold; }
+.importChanges tr.same td { color: var(--parchment-dim); }
+.importNote { margin: 6px 0; font-size: .92rem; text-indent: 0; }
+.importWarnings { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--brass); background: rgba(201, 162, 74, .12); }
+.importWarnings ul { margin: 4px 0 0; padding-left: 20px; }
+.importBox { width: min(760px, 100%); }
+.importBox .campaignLine { display: flex; align-items: center; gap: 8px 10px; }
+.importStatus { margin: 6px 0 0; min-height: 1.2em; color: var(--brass, #c9a24a); }
+.importStatus.error { color: #ff8a80; }
+.importHomeBtn { display: block; width: auto; margin: 10px 0; padding: 0 18px; }

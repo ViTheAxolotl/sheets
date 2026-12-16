@@ -27,6 +27,7 @@ import { toTitleCase, auth, database, setDoc, statFormat, skillDecrypt, reload, 
 import { openSpellEditor, shareSpell } from './spellEditor.js';
 import { descriptionHtml } from './spellText.js';
 import { richEditors, alignBottoms, richToCodes } from './richText.js';
+import { runImport, saveImport } from './sheetImport.js';
 
 //The big multi-line boxes (Features, Equipment, Backstory...) get the formatting toolbar
 richEditors("textarea.stat");
@@ -182,6 +183,38 @@ function init()
     document.getElementById('add-hd').onclick = addNewHD;
     document.getElementById('remove-hd').onclick = removeRecentHD;
     loadMulticlassHitDice();
+    setUpImport();
+}
+
+/**
+ * "Import from D&D Beyond, Roll20 or PDF" at the bottom of the sheet: replaces this sheet with one
+ * made elsewhere (sheetImport.js shows what changes first), then redraws. The sheet keeps its
+ * place in the list (its key); the Character Name shown on it becomes the imported name.
+ */
+function setUpImport()
+{
+    let button = document.getElementById("importSheetBtn");
+    if(!button){return;}
+    button.onclick = async () =>
+    {
+        autosaveNow(); //Anything typed but not saved yet goes in first
+        button.disabled = true;
+        try
+        {
+            let me = wholeChar?.[sheet[0]]?.[sheet[1]];
+            if(!me){return;}
+            let result = await runImport({character: me});
+            if(!result){return;}
+            await saveImport(`playerChar/${sheet[0]}/${sheet[1]}`, me, result, null, "stats/name");
+            location.reload(); //Fills every box again from the new sheet
+        }
+        catch(error)
+        {
+            console.error(error);
+            popupAlert(`The sheet couldn't be saved: ${error?.message ?? error}`, "Import failed");
+        }
+        finally{button.disabled = false;}
+    };
 }
 
 /**

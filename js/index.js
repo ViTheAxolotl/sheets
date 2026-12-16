@@ -3,6 +3,8 @@
  *
  *   • Lists the account's character sheets and any sheets shared with it; click one to open it.
  *   • + creates a new sheet; the trash icon switches to delete mode.
+ *   • Import makes a sheet from D&D Beyond, Roll20 or a PDF, or updates the one with that name
+ *     (sheetImport.js; the bottom of an open sheet has Import too).
  *   • Opening a sheet loads stats.html?<Character>-<Owner> in an iframe, with the character's
  *     portrait (uploadable), sheet zoom buttons, and a dice roller.
  *   • Opening index.html?<Owner>-<Character> (a Share link) adds that sheet to this
@@ -17,8 +19,9 @@
 "use strict";
 import { ref, onValue } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-database.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js';
-import { toTitleCase, auth, database, setDoc, reload, deleteDoc, handleImageUpload, clenseInput, popupAlert, popupConfirm } from './viMethods.js';
+import { toTitleCase, auth, database, setDoc, reload, deleteDoc, handleImageUpload, clenseInput, popupAlert, popupConfirm, showPopup } from './viMethods.js';
 import { fullScreenButton, isFull } from './fullScreen.js';
+import { runImport, saveImport } from './sheetImport.js';
 
 let player;
 let wholeChar = {};
@@ -715,6 +718,7 @@ function generateSheets(sheetLocation, sharedLocation, mode)
 function init()
 {
     document.getElementById("addButton").onclick = handleCreateNewSheet;
+    document.getElementById("importButton").onclick = handleImport;
     let buttons = document.getElementsByClassName("inOrDe");
     for(let button of buttons){button.onclick = handleButton;}
     fullScreenButton(document.getElementById("sheetFullBtn"), document.getElementById("sheetArea"), {onChange: () => applySheetZoom(wholeChar?.[player]?.["zoomSheetLevel"] || 100)});
@@ -921,6 +925,66 @@ function createNewSheet()
     let name = document.getElementById("name");
     if(name.value != ""){setDoc(`playerChar/${player}/${name.value}/stats`, {"name":name.value}); document.getElementById("createNew").innerHTML = "";}
     else{popupAlert("Give the character a name.");}
+}
+
+/** Keys under an account that aren't sheets. */
+const NOT_SHEETS = ["currentSheet", "zoomSheetLevel", "shared", "sharedSheets"];
+
+/**
+ * Import button: reads a sheet from D&D Beyond, Roll20 or a PDF. If this account already has a
+ * sheet with that character's name, it asks whether to update that one or make a new one;
+ * otherwise it makes a new sheet. Then it opens it.
+ */
+async function handleImport()
+{
+    let button = document.getElementById("importButton");
+    button.disabled = true;
+    try
+    {
+        let result = await runImport({isNew: true, choose: async (data) =>
+        {
+            let owned = Object.keys(wholeChar[player] ?? {}).filter((k) => !NOT_SHEETS.includes(k));
+            let name = String(data.name ?? "").replace(/[.#$\[\]\/<>]/g, "").replace(/\s+/g, " ").trim() || "Imported Character";
+            let key = toTitleCase(name);
+            let same = owned.find((k) => k.toLowerCase() == key.toLowerCase());
+
+            if(same)
+            {
+                let pick = await popupConfirmChoice(same);
+                if(!pick){return null;}
+                if(pick == "update"){return {character: wholeChar[player][same], isNew: false, target: same};}
+            }
+
+            let unique = key;
+            for(let n = 2; owned.some((k) => k.toLowerCase() == unique.toLowerCase()); n++){unique = `${key} ${n}`;}
+            return {character: {stats: {name: unique}}, isNew: true, target: unique};
+        }});
+        if(!result){return;}
+
+        let key = result.target;
+        let existing = wholeChar[player]?.[key];
+        if(existing === undefined && result.charName){result.charName = key;} //A new sheet's name is its place in the list
+        await saveImport(`playerChar/${player}/${key}`, existing ?? {}, result, null, "stats/name");
+        wholeChar[player] ??= {};
+        wholeChar[player][key] = {...(existing ?? {}), stats: result.stats};
+        handleShowSheet(player, key);
+    }
+    catch(error)
+    {
+        console.error(error);
+        popupAlert(`The sheet couldn't be saved: ${error?.message ?? error}`, "Import failed");
+    }
+    finally{button.disabled = false;}
+}
+
+/** Asks what to do when a sheet with the imported name already exists: "update", "new" or null. */
+function popupConfirmChoice(name)
+{
+    return showPopup({
+        title: `You already have ${name}`,
+        message: `Update the ${name} sheet with this import, or make a new sheet?`,
+        buttons: [{label: "Cancel", value: null}, {label: "Make a new sheet", value: "new"}, {label: `Update ${name}`, value: "update", primary: true}]
+    });
 }
 
 /**
