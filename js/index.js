@@ -718,7 +718,6 @@ function generateSheets(sheetLocation, sharedLocation, mode)
 function init()
 {
     document.getElementById("addButton").onclick = handleCreateNewSheet;
-    document.getElementById("importButton").onclick = handleImport;
     let buttons = document.getElementsByClassName("inOrDe");
     for(let button of buttons){button.onclick = handleButton;}
     fullScreenButton(document.getElementById("sheetFullBtn"), document.getElementById("sheetArea"), {onChange: () => applySheetZoom(wholeChar?.[player]?.["zoomSheetLevel"] || 100)});
@@ -903,7 +902,8 @@ function deleteSheet(relation, charName)
 }
 
 /**
- * + button: shows a box for the new character's name and a Create! button.
+ * + button: shows a box for the new character's name and a Create! button, and under it
+ * Import (make the sheet from D&D Beyond, Roll20 or a PDF instead).
  */
 function handleCreateNewSheet()
 {
@@ -913,8 +913,10 @@ function handleCreateNewSheet()
     `
         <h6 style="display: inline; margin: 5px;" class = "text-brass">Character's Name:</h6><input style="display: inline;" id="name"/>
         <button id="done">Create!</button>
+        <div class="center"><button id="importButton" class="gridButton importHomeBtn" type="button" title="Make or update a sheet from D&amp;D Beyond, Roll20 or a PDF">Import from D&amp;D Beyond, Roll20 or PDF</button></div>
     `;
     document.getElementById("done").onclick = createNewSheet;
+    document.getElementById("importButton").onclick = handleImport;
 }
 
 /**
@@ -963,6 +965,7 @@ async function handleImport()
 
         let key = result.target;
         let existing = wholeChar[player]?.[key];
+        document.getElementById("createNew").innerHTML = ""; //Close the + box, like Create! does
         if(existing === undefined && result.charName){result.charName = key;} //A new sheet's name is its place in the list
         await saveImport(`playerChar/${player}/${key}`, existing ?? {}, result, null, "stats/name");
         wholeChar[player] ??= {};

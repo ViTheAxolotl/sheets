@@ -2123,4 +2123,4 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .importBox .campaignLine { display: flex; align-items: center; gap: 8px 10px; }
 .importStatus { margin: 6px 0 0; min-height: 1.2em; color: var(--brass, #c9a24a); }
 .importStatus.error { color: #ff8a80; }
-.importHomeBtn { display: block; width: auto; margin: 10px 0; padding: 0 18px; }
+.importHomeBtn { display: inline-block; width: auto; margin: 10px auto 0; padding: 0 18px; }
