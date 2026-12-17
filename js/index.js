@@ -1051,6 +1051,7 @@ function showHpControls()
         if(box && document.activeElement != box){box.value = parseInt(s[key]) || 0;}
     }
     document.getElementById("ac").textContent = `AC: ${s["AC"] || 10}`;
+    document.getElementById("controlsName").textContent = s["name"] || openSheet.name;
 }
 
 /**

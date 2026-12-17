@@ -2129,6 +2129,7 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .hpControls { padding: 14px 10px; }
 .hpControls { text-align: left; }
 .hpControls #hp { justify-content: start; }
+#controlsName { font-size: clamp(1.8rem, 3.4vw, 2.4rem); margin: 4px 0 14px; text-align: center; }
 #hp #restBtn { width: auto; min-width: max-content; height: 38px; margin: 0 0 0 8px; padding: 0 18px; }
 #hp #ac { font-size: 1.1rem; }
 
