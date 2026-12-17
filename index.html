@@ -56,6 +56,21 @@
           </div>
         </div>
 
+        <div id = "controls" class = "bg-oak text-parchment col-md-12 col-sm-12 center hpControls" style="display: none;">
+          <div id = "hp">
+            <h6 class="labelS">Current Hp:</h6>
+            <button class="inOrDe hpStep" name="current" type="button">+</button>
+            <input class = "numberInput" type = "number" value = "" min = "0" step="1" id = "current"/>
+            <button class="inOrDe hpStep" name="current" type="button">-</button>
+            <button id="restBtn" class="gridButton" type="button" title="Take a short or long rest">Rest</button>
+            <h6 class="labelS">Temp Hp:</h6>
+            <button class="inOrDe hpStep" name="temp" type="button">+</button>
+            <input class = "numberInput" type = "number" value = "" min = "0" step="1" id = "temp"/>
+            <button class="inOrDe hpStep" name="temp" type="button">-</button>
+            <h6 id="ac" class="labelS"></h6>
+          </div>
+        </div>
+
         <div id = "controls" class = "bg-oak text-parchment col-md-12 col-sm-12 center dice" style="display: none;">
           <div class="center">
             <h3>Roll Dice:</h3>

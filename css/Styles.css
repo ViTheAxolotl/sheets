@@ -748,7 +748,7 @@ table, .itemSearch, #itemImg
 #hp
 {
     display: grid;
-    grid-template-columns: auto 48px 84px 48px;
+    grid-template-columns: auto 48px 84px 48px auto;
     justify-content: start;
     align-items: center;
     gap: 8px 6px;
@@ -2124,3 +2124,32 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .importStatus { margin: 6px 0 0; min-height: 1.2em; color: var(--brass, #c9a24a); }
 .importStatus.error { color: #ff8a80; }
 .importHomeBtn { display: inline-block; width: auto; margin: 10px auto 0; padding: 0 18px; }
+
+/* ---- Controls box (open sheet): HP steppers, Rest and AC ---- */
+.hpControls { padding: 14px 10px; }
+.hpControls #hp { justify-content: center; }
+#hp #restBtn { width: auto; min-width: max-content; height: 38px; margin: 0 0 0 8px; padding: 0 18px; }
+#hp #ac { font-size: 1.1rem; }
+
+/* ---- Rest popup (js/rest.js) ---- */
+.restPopup { width: min(560px, 100%); }
+.restPopup .popupBody { text-align: left; }
+.restLine { margin: 4px 0; }
+.restNote { font-size: .9rem; opacity: .8; }
+.restWarn { color: #f0a080; opacity: 1; }
+.restHeading { margin: 14px 0 6px; font-size: 1.1rem; color: #e6c77e; }
+.restRows { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.restRow { display: flex; align-items: center; gap: 8px; }
+.restStepper { display: inline-flex; align-items: center; gap: 6px; }
+.restStepper .inOrDe { width: 44px; height: 36px; margin: 0; }
+.restStepper .numberInput { width: 70px; height: 36px; margin: 0; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.restStepper .numberInput::-webkit-outer-spin-button, .restStepper .numberInput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.restBig { margin: 8px 0; font-size: 2rem; text-align: center; color: #e6c77e; font-family: var(--font-display); }
+.restReminders { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--brass-dim); }
+.restReminders p { margin: 0 0 4px; }
+.restReminders ul { margin: 0; padding-left: 20px; }
+.restChecklist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.restCheck { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.popupPrimary:disabled { opacity: .5; cursor: not-allowed; }
+.restPopup p { text-indent: 0; }
+

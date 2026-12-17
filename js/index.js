@@ -6,7 +6,8 @@
  *   • Import makes a sheet from D&D Beyond, Roll20 or a PDF, or updates the one with that name
  *     (sheetImport.js; the bottom of an open sheet has Import too).
  *   • Opening a sheet loads stats.html?<Character>-<Owner> in an iframe, with the character's
- *     portrait (uploadable), sheet zoom buttons, and a dice roller.
+ *     portrait (uploadable), sheet zoom buttons, a Controls box (Current / Temp HP with + and -,
+ *     AC, and Rest: js/rest.js) and a dice roller.
  *   • Opening index.html?<Owner>-<Character> (a Share link) adds that sheet to this
  *     account's Shared Sheets and opens it.
  *
@@ -22,6 +23,7 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/fi
 import { toTitleCase, auth, database, setDoc, reload, deleteDoc, handleImageUpload, clenseInput, popupAlert, popupConfirm, showPopup } from './viMethods.js';
 import { fullScreenButton, isFull } from './fullScreen.js';
 import { runImport, saveImport } from './sheetImport.js';
+import { setUpRest } from './rest.js';
 
 let player;
 let wholeChar = {};
@@ -33,6 +35,7 @@ let playerName, name;
 let htmlInfo = window.location.href;
 let wholeRolls = {};
 let rollDiceBtn;
+let openSheet = null; //The sheet being shown: {owner, name}
 
 fetch('src/rolls.json').then(res => res.json()).then((json) => wholeRolls = json);
 
@@ -68,6 +71,7 @@ function applyData()
     }
 
     loadSheets();
+    showHpControls();
 }
 
 // Not logged in -> go to the login page, which sends them back here afterwards.
@@ -718,8 +722,8 @@ function generateSheets(sheetLocation, sharedLocation, mode)
 function init()
 {
     document.getElementById("addButton").onclick = handleCreateNewSheet;
-    let buttons = document.getElementsByClassName("inOrDe");
-    for(let button of buttons){button.onclick = handleButton;}
+    for(let button of document.querySelectorAll(".inOrDe[name=zoomSheet]")){button.onclick = handleButton;}
+    setUpHpControls();
     fullScreenButton(document.getElementById("sheetFullBtn"), document.getElementById("sheetArea"), {onChange: () => applySheetZoom(wholeChar?.[player]?.["zoomSheetLevel"] || 100)});
 
     if(htmlInfo.includes("?"))
@@ -1003,6 +1007,52 @@ function uploadFile(event)
 
 window.uploadFile = uploadFile;
 
+/* ------------------------------------------------------------------------------------ *
+ *  Controls box (shown once a sheet is open): Current / Temp HP with + and -, AC, Rest   *
+ * ------------------------------------------------------------------------------------ */
+
+const openStats = () => openSheet ? wholeChar?.[openSheet.owner]?.[openSheet.name]?.["stats"] : null;
+
+/** Hooks up the HP buttons and boxes, and the Rest button (js/rest.js). */
+function setUpHpControls()
+{
+    let boxes = {current: document.getElementById("current"), temp: document.getElementById("temp")};
+    let saveTo = {current: "currentHp", temp: "tempHp"};
+
+    //Current HP stays between 0 and max (when there is a max); temp HP just can't go below 0
+    let save = (which, value) =>
+    {
+        let s = openStats();
+        if(!s){return;}
+        let max = parseInt(s["maxHp"]);
+        value = Math.max(0, parseInt(value) || 0);
+        if(which == "current" && max > 0){value = Math.min(value, max);}
+        boxes[which].value = value;
+        setDoc(`playerChar/${openSheet.owner}/${openSheet.name}/stats/${saveTo[which]}`, `${value}`);
+    };
+
+    for(let button of document.getElementsByClassName("hpStep"))
+    {
+        button.onclick = () => save(button.name, (parseInt(boxes[button.name].value) || 0) + (button.textContent == "+" ? 1 : -1));
+    }
+    for(let which of ["current", "temp"]){boxes[which].onchange = () => save(which, boxes[which].value);}
+
+    setUpRest(document.getElementById("restBtn"), () => openSheet && {...openSheet, data: () => wholeChar?.[openSheet.owner]?.[openSheet.name]});
+}
+
+/** Fills the Controls box from the open sheet (a box being typed in is left alone). */
+function showHpControls()
+{
+    let s = openStats();
+    if(!s){return;}
+    for(let [id, key] of [["current", "currentHp"], ["temp", "tempHp"]])
+    {
+        let box = document.getElementById(id);
+        if(box && document.activeElement != box){box.value = parseInt(s[key]) || 0;}
+    }
+    document.getElementById("ac").textContent = `AC: ${s["AC"] || 10}`;
+}
+
 /**
  * Opens a sheet: remembers it as currentSheet, shows the dice roller and portrait
  * upload, loads stats.html for it in the frame, and applies the saved zoom.
@@ -1014,7 +1064,10 @@ function handleShowSheet(playerName, name)
     setDoc(`playerChar/${player}/currentSheet`, `${playerName}-${name}`);
 
     charName = name;
+    openSheet = {owner: playerName, name};
     document.getElementsByClassName("dice")[0].style.display = "block";
+    document.getElementsByClassName("hpControls")[0].style.display = "block";
+    showHpControls();
 
     document.getElementById("uploadLabel").style.display = "inline";
     document.getElementById("uploadBTN").style.display = "inline";

@@ -63,6 +63,7 @@ onValue(charRef, (snapshot) =>
 {
     wholeChar = snapshot.val() ?? {};
     startSheet();
+    followLiveChanges();
 });
 
 // Starts the sheet once both the login and the data are known (either can come first)
@@ -184,6 +185,37 @@ function init()
     document.getElementById('remove-hd').onclick = removeRecentHD;
     loadMulticlassHitDice();
     setUpImport();
+}
+
+/**
+ * The sheet fills its boxes once, so changes made somewhere else (the Controls box's HP
+ * buttons, a rest) would only show after a reload. This keeps HP, hit dice, used spell
+ * slots and death saves up to date as they change. A box being typed in is left alone.
+ */
+let lastDice;
+function followLiveChanges()
+{
+    if(firstRun || !sheet){return;}
+    let s = wholeChar?.[sheet[0]]?.[sheet[1]]?.["stats"];
+    if(!s){return;}
+    for(let id of ["currentHp", "tempHp", "maxHp", "AC"])
+    {
+        let box = document.getElementById(id);
+        if(box && s[id] != null && document.activeElement != box && box.value != String(s[id])){box.value = s[id];}
+    }
+    for(let id of ["success1", "success2", "success3", "fail1", "fail2", "fail3"])
+    {
+        let box = document.getElementById(id);
+        if(box && s[id] != null){box.checked = s[id] == true;}
+    }
+    for(let box of document.querySelectorAll(".spell-check-hidden")){if(s[box.id] != null){box.checked = s[box.id] == true;}}
+    let dice = JSON.stringify(s["multiclassHitDice"] ?? null);
+    if(lastDice === undefined){lastDice = dice; return;}
+    if(dice != lastDice && !document.activeElement?.matches?.("#hd-div select, #hd-current select"))
+    {
+        lastDice = dice;
+        createHD(s["multiclassHitDice"] ? Object.values(s["multiclassHitDice"]) : null);
+    }
 }
 
 /**
