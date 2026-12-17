@@ -2161,7 +2161,7 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 
 /* ---- Controls box: HP controls on the left, spell-slot table on the right (js/slotBar.js) ---- */
 .controlsRow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.controlsRow #slotBar { flex: 1 1 420px; max-width: 640px; margin: 0 5vw 0 0; }
+.controlsRight { flex: 1 1 420px; max-width: 640px; margin: 0 5vw 0 0; }
 .slotBarTable { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .slotBarTable td { padding: 4px 2px; border: none; text-align: center; vertical-align: top; }
 .slotBarLevel { font-size: .85rem; margin-bottom: 4px; white-space: nowrap; }
@@ -2169,3 +2169,15 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .slotBarSlots .spell-slot-label { width: 26px; height: 26px; }
 .slotBarSlots input { display: none; }
 .slotBarEmpty { opacity: .45; }
+
+/* ---- Racial abilities under the spell slots (js/raceUses.js) ---- */
+#raceUses { margin: 10px 0 4px; }
+.raceUsesTitle { margin: 0 0 6px; font-size: 1.05rem; color: #e6c77e; text-align: center; }
+.raceUsesPick { display: block; text-align: center; margin: 4px 0 8px; font-size: .95rem; }
+.raceUsesPick select { width: auto; margin-left: 6px; }
+.raceUsesList { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+.raceUse { text-align: center; cursor: help; }
+.raceUseName { font-size: .85rem; margin-bottom: 4px; white-space: nowrap; }
+.raceUse .slotBarSlots { cursor: default; }
+.raceUseName { cursor: pointer; }
+.raceUseName:hover { text-decoration: underline; color: #e6c77e; }

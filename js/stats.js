@@ -198,7 +198,7 @@ function followLiveChanges()
     if(firstRun || !sheet){return;}
     let s = wholeChar?.[sheet[0]]?.[sheet[1]]?.["stats"];
     if(!s){return;}
-    for(let id of ["currentHp", "tempHp", "maxHp", "AC"])
+    for(let id of ["currentHp", "tempHp", "maxHp", "AC", "race"])
     {
         let box = document.getElementById(id);
         if(box && s[id] != null && document.activeElement != box && box.value != String(s[id])){box.value = s[id];}

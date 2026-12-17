@@ -25,6 +25,7 @@ import { fullScreenButton, isFull } from './fullScreen.js';
 import { runImport, saveImport } from './sheetImport.js';
 import { setUpRest } from './rest.js';
 import { setUpSlotBar } from './slotBar.js';
+import { setUpRaceUses } from './raceUses.js';
 
 let player;
 let wholeChar = {};
@@ -38,6 +39,7 @@ let wholeRolls = {};
 let rollDiceBtn;
 let openSheet = null; //The sheet being shown: {owner, name}
 let showSlotBar = () => {}; //The Controls box's spell-slot table (set up in setUpHpControls)
+let showRaceUses = () => {}; //Racial abilities with limited uses, under the slots
 
 fetch('src/rolls.json').then(res => res.json()).then((json) => wholeRolls = json);
 
@@ -1039,6 +1041,7 @@ function setUpHpControls()
     }
     for(let which of ["current", "temp"]){boxes[which].onchange = () => save(which, boxes[which].value);}
 
+    showRaceUses = setUpRaceUses(() => openSheet && {base: `playerChar/${openSheet.owner}/${openSheet.name}`, stats: openStats()});
     showSlotBar = setUpSlotBar(() => openSheet && {base: `playerChar/${openSheet.owner}/${openSheet.name}`, stats: openStats()});
     setUpRest(document.getElementById("restBtn"), () => openSheet && {...openSheet, data: () => wholeChar?.[openSheet.owner]?.[openSheet.name]});
 }
@@ -1047,6 +1050,7 @@ function setUpHpControls()
 function showHpControls()
 {
     showSlotBar();
+    showRaceUses();
     let s = openStats();
     if(!s){return;}
     for(let [id, key] of [["current", "currentHp"], ["temp", "tempHp"]])
