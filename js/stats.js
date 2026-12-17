@@ -146,7 +146,7 @@ function init()
     for(let viewButton of viewButtons)
     {
         viewButton.onclick = showSpell;
-        viewButton.oncontextmenu = function(e) {e.preventDefault(); handleActionRightClickRoll(toTitleCase(document.getElementById(this.id.slice(0, this.id.length - 4)).value));};
+        viewButton.oncontextmenu = function(e) {e.preventDefault(); castFromBox(document.getElementById(this.id.slice(0, this.id.length - 4)));};
 
         if(document.getElementById(viewButton.id.slice(0, viewButton.id.length - 4)).value == "")
         {
@@ -161,7 +161,7 @@ function init()
 
     document.getElementById("shareButton").onclick = function() {showPopup({title: "Share this sheet", message: "Copy this link and give it out. Anyone with the link can edit your sheet.", input: {value: `https://sheets.axol-apps.com/index.html?${sheet[0]}-${sheet[1].replaceAll(" ", "%20")}`}, copy: true, buttons: [{label: "Done", value: true, primary: true}]});};
 
-    for(let element of document.getElementsByClassName("spells")){element.oncontextmenu = function(e) {e.preventDefault(); handleActionRightClickRoll(toTitleCase(this.value));};}
+    for(let element of document.getElementsByClassName("spells")){element.oncontextmenu = function(e) {e.preventDefault(); castFromBox(this);};}
 
     for (let i = 1; i <= 3; i++) {
         let actionInput = document.getElementById(`actionName${i}`);
@@ -457,6 +457,34 @@ function loadMulticlassHitDice()
  * spell list (plural names like "Daggers" are made singular), builds a preset from its
  * description and rolls it. Shows a message if it can't be rolled automatically.
  */
+/**
+ * Right-click on a spell box (or its eye icon): rolls it, and for a levelled spell marks one
+ * slot of that box's level used (lvl3-… boxes use level 3 slots). With none left it says so.
+ */
+function castFromBox(box)
+{
+    let name = box?.value?.trim();
+    if(!name){return;}
+    if(!handleActionRightClickRoll(toTitleCase(name))){return;}
+    let level = box.id.match(/^lvl(\d)-/)?.[1];
+    if(!level){return;} //Cantrips
+    let stats = wholeChar[sheet[0]][sheet[1]]["stats"];
+    let count = parseInt(stats[`level${level}-slot`]) || 0;
+    for(let i = 0; i < count; i++)
+    {
+        let id = `level${level}-cb-${i}`;
+        if(stats[id] != true)
+        {
+            stats[id] = true;
+            let cb = document.getElementById(id);
+            if(cb){cb.checked = true;}
+            setDoc(`playerChar/${sheet[0]}/${sheet[1]}/stats/${id}`, true);
+            return;
+        }
+    }
+    popupAlert(count ? `You have no level ${level} spell slots left, so none were marked used.` : `This sheet has no level ${level} spell slots, so none were marked used.`);
+}
+
 function handleActionRightClickRoll(name, quiet = false) //Returns true when it rolled (quiet: no popup when it can't)
 {
     let parentWin = window.top.parent;
