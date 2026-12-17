@@ -2191,3 +2191,5 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 /* Phones: holding a finger on these is their right-click (viMethods longPressRightClick), so no
    iPhone image preview / copy menu on them */
 .viewSpell, .raceUse, .expertise, #initLabel { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Just after a long-press (viMethods longPressRightClick): no text selection while the finger is still down */
+.longPressing, .longPressing * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
