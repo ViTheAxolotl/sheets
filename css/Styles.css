@@ -2127,7 +2127,8 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 
 /* ---- Controls box (open sheet): HP steppers, Rest and AC ---- */
 .hpControls { padding: 14px 10px; }
-.hpControls #hp { justify-content: center; }
+.hpControls { text-align: left; }
+.hpControls #hp { justify-content: start; }
 #hp #restBtn { width: auto; min-width: max-content; height: 38px; margin: 0 0 0 8px; padding: 0 18px; }
 #hp #ac { font-size: 1.1rem; }
 
