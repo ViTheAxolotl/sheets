@@ -153,7 +153,6 @@ function remindersFor(classes, type)
             }
         }
     }
-    if(type == "long"){list.push("<b>Everyone:</b> Exhaustion goes down by 1.");}
     return list;
 }
 
