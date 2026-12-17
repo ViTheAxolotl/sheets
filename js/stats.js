@@ -457,7 +457,7 @@ function loadMulticlassHitDice()
  * spell list (plural names like "Daggers" are made singular), builds a preset from its
  * description and rolls it. Shows a message if it can't be rolled automatically.
  */
-function handleActionRightClickRoll(name)
+function handleActionRightClickRoll(name, quiet = false) //Returns true when it rolled (quiet: no popup when it can't)
 {
     let parentWin = window.top.parent;
     let presets = wholeChar[sheet[0]][sheet[1]]["presets"];
@@ -478,7 +478,7 @@ function handleActionRightClickRoll(name)
     if(activeKey)
     {
         parentWin.rollPreset(presets[activeKey]);
-        return;
+        return true;
     }
 
     else
@@ -533,20 +533,21 @@ function handleActionRightClickRoll(name)
             if(preset != null)
             {
                 parentWin.rollPreset(preset);
-                return;
+                return true;
             }
             
-            else
+            else if(!quiet)
             {
                 popupAlert(`${activeKey["name"] ?? name} isn't set up to roll automatically yet. Ask Vi to fix it.`);
             }
         }
 
-        else
+        else if(!quiet)
         {
             popupAlert(`${name} isn't set up to roll automatically yet. Ask Vi to fix it.`);
         }
     }
+    return false;
 }
 
 window.rollByName = handleActionRightClickRoll; //The Controls box's racial abilities roll the same way (right-click)

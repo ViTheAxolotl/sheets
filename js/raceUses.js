@@ -193,12 +193,30 @@ async function describe(a)
     return showPopup({title: a.name, message: a.desc ?? a.tip, boxClass: "restPopup"}); //(restPopup: left-aligned, no indent)
 }
 
-/** Right-click on an ability: roll it the way right-clicking a spell on the sheet does (stats.js). */
-function use(a)
+/** Right-click on an ability: roll it the way right-clicking a spell on the sheet does (stats.js). True once it's used. */
+async function use(a)
 {
     let roll = document.getElementById("statSheet")?.contentWindow?.rollByName;
-    if(roll){return roll(a.name);}
-    return showPopup({title: a.name, message: "The sheet is still loading. Try again in a moment."});
+    if(!roll){await showPopup({title: a.name, message: "The sheet is still loading. Try again in a moment."}); return false;}
+    if(!roll(a.name, true)){showPopup({title: a.name, message: `${a.name} has nothing to roll, so one use is just marked spent. Here's what it does:\n\n${a.desc ?? a.tip}`, boxClass: "restPopup"});}
+    return true;
+}
+
+/**
+ * Right-click: uses the ability, then marks the next unused icon as spent. With none left it
+ * asks first ("Use anyway?") and marks nothing.
+ */
+async function useAndMark(a, icons)
+{
+    let free = [...icons.querySelectorAll("input[data-use]")].find((box) => !box.checked);
+    if(a.count > 0 && !free)
+    {
+        let rest = a.short ? "a short or long rest" : "a long rest";
+        let go = await showPopup({title: a.name, message: `You have no uses of ${a.name} left until ${rest}. Use it anyway?`,
+            buttons: [{label: "Use anyway", value: true, primary: true}, {label: "Cancel", value: false}]});
+        if(!go){return;}
+    }
+    if(await use(a) && free){free.checked = true; free.onchange();}
 }
 
 /** Saved keys of used racial abilities to clear on a rest ("long": all, "short": the short-rest ones). */
@@ -261,8 +279,7 @@ export function setUpRaceUses(sheet)
                 for(let a of info.abilities)
                 {
                     let item = el("div", "raceUse");
-                    item.title = `${a.tip}\nClick the name for the full description, right-click to roll it.`;
-                    item.oncontextmenu = (e) => {e.preventDefault(); use(a);};
+                    item.title = `${a.tip}\nClick the name for the full description, right-click to roll it (marks one use spent).`;
                     let label = el("div", "raceUseName", a.name);
                     label.onclick = () => describe(a); //Clicking the name shows the description too
                     item.appendChild(label);
@@ -282,6 +299,7 @@ export function setUpRaceUses(sheet)
                         icons.append(box, icon);
                     }
                     item.appendChild(icons);
+                    item.oncontextmenu = (e) => {e.preventDefault(); useAndMark(a, icons);};
                     list.appendChild(item);
                 }
                 parts.push(list);
