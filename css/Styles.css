@@ -1638,7 +1638,7 @@ body.embedded #siteList > #story
 {
     width: min(560px, 100%);
     max-height: calc(100vh - 40px);
-    max-height: calc(100dvh - 40px); /* phones: the screen that's actually showing, not counting the browser bars */
+    max-height: calc(100svh - 40px); /* phones: the screen with the browser bars showing, so nothing ends up under them */
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
