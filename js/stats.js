@@ -504,7 +504,7 @@ function handleActionRightClickRoll(name)
                 let spellItem = levelCategory[spKey];
                 let spellName = spellItem.name.trim();
 
-                if (spellName == filterName) 
+                if (spellName == filterName || spellName.toLowerCase() == lowerName) //("Burning Hands" stays plural)
                 {
                     activeKey = spellItem;
                     type = "spell"
@@ -515,10 +515,20 @@ function handleActionRightClickRoll(name)
             if (activeKey) break; // Stop scanning higher levels if match is found
         }
 
+        //Any other ability on the shared list (Breath Weapon, ...), by its exact name
+        if(!activeKey)
+        {
+            for(let [tag, list] of Object.entries(wholeActions ?? {}))
+            {
+                let match = Object.keys(list ?? {}).find((k) => k != "hold" && k.toLowerCase() == lowerName);
+                if(match){activeKey = list[match]; activeKey = {...activeKey, name: activeKey.name ?? match}; type = "ability"; break;}
+            }
+        }
+
         if(activeKey)
         {
             let preset = null;
-            preset = decryptSpellOrAction(activeKey["description"], filterName);
+            preset = decryptSpellOrAction(activeKey["description"], activeKey["name"] ?? filterName);
             
             if(preset != null)
             {
@@ -538,6 +548,8 @@ function handleActionRightClickRoll(name)
         }
     }
 }
+
+window.rollByName = handleActionRightClickRoll; //The Controls box's racial abilities roll the same way (right-click)
 
 /**
  * Empty placeholder; not used.

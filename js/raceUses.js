@@ -1,7 +1,7 @@
 /**
  * Racial abilities with limited uses, in the Controls box under the spell-slot table. The section
  * is labelled with the race ("Fire Genasi") and has a row per ability with one icon per use.
- * Click an icon to mark it used, click its name or right-click it for its description; a long rest brings them all back (a short rest brings back
+ * Click an icon to mark it used, click its name for its description, right-click it to roll it (as right-clicking on the sheet does); a long rest brings them all back (a short rest brings back
  * the ones marked `short`). Uses are saved as playerChar/<owner>/<sheet>/stats/race-<id>-<n>.
  * (A copy of the D&D site's js/raceUses.js.)
  *
@@ -193,6 +193,14 @@ async function describe(a)
     return showPopup({title: a.name, message: a.desc ?? a.tip, boxClass: "restPopup"}); //(restPopup: left-aligned, no indent)
 }
 
+/** Right-click on an ability: roll it the way right-clicking a spell on the sheet does (stats.js). */
+function use(a)
+{
+    let roll = document.getElementById("statSheet")?.contentWindow?.rollByName;
+    if(roll){return roll(a.name);}
+    return showPopup({title: a.name, message: "The sheet is still loading. Try again in a moment."});
+}
+
 /** Saved keys of used racial abilities to clear on a rest ("long": all, "short": the short-rest ones). */
 export function raceUsesToClear(stats, type)
 {
@@ -253,8 +261,8 @@ export function setUpRaceUses(sheet)
                 for(let a of info.abilities)
                 {
                     let item = el("div", "raceUse");
-                    item.title = `${a.tip}\nClick the name or right-click for the full description.`;
-                    item.oncontextmenu = (e) => {e.preventDefault(); describe(a);};
+                    item.title = `${a.tip}\nClick the name for the full description, right-click to roll it.`;
+                    item.oncontextmenu = (e) => {e.preventDefault(); use(a);};
                     let label = el("div", "raceUseName", a.name);
                     label.onclick = () => describe(a); //Clicking the name shows the description too
                     item.appendChild(label);
