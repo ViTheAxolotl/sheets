@@ -1630,13 +1630,19 @@ body.embedded #siteList > #story
     justify-content: center;
     padding: 20px;
     background: rgba(14, 10, 8, .8);
+    overflow-y: auto;               /* a popup taller than a phone screen can still be scrolled */
+    overscroll-behavior: contain;
 }
 .popupBox,
 #spellFrame:not(.invisible)
 {
     width: min(560px, 100%);
     max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px); /* phones: the screen that's actually showing, not counting the browser bars */
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    margin: auto;
     padding: 18px 22px 20px;
     background: var(--oak);
     border-radius: var(--radius);
@@ -1657,7 +1663,7 @@ body.embedded #siteList > #story
 .popupInputRow { display: flex; gap: 8px; margin: 10px 0 4px; }
 .popupInput { flex: 1; min-width: 0; }
 .popupCopy { width: auto; margin: 0; padding: 4px 16px; }
-.popupButtons { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.popupButtons { display: flex; justify-content: center; gap: 10px; margin: 6px -22px -20px; padding: 10px 22px 20px; position: sticky; bottom: -20px; background: var(--oak); } /* Done stays in reach at the bottom of a long popup */
 .popupButtons .gridButton { flex: 0 1 200px; margin: 0; }
 
 /* The sheet's spell popup (#spellFrame) in the same box, with its own dim backdrop */
@@ -2181,3 +2187,7 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .raceUse .slotBarSlots { cursor: default; }
 .raceUseName { cursor: pointer; }
 .raceUseName:hover { text-decoration: underline; color: #e6c77e; }
+
+/* Phones: holding a finger on these is their right-click (viMethods longPressRightClick), so no
+   iPhone image preview / copy menu on them */
+.viewSpell, .raceUse, .expertise, #initLabel { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
