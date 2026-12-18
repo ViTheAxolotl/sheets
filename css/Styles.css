@@ -2218,3 +2218,6 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .classPoolLeft { min-width: 4.5em; text-align: center; font-size: .9rem; }
 .trackerPopup details { margin-top: 4px; }
 .trackerPopup .tagHelp { padding-left: 22px; max-height: 220px; overflow: auto; text-align: left; }
+
+/* The + (new sheet) icon stays small on every screen (the phone rules above size #info img) */
+#info #addButton { width: 75px !important; height: 75px !important; }
