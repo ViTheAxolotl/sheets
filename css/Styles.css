@@ -2221,3 +2221,6 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 
 /* The + (new sheet) icon stays small on every screen (the phone rules above size #info img) */
 #info #addButton { width: 75px !important; height: 75px !important; }
+
+/* Trackers: the same width each (long names grow), so the icons are evenly spaced */
+@media (min-width: 600px) { .raceUsesList .raceUse { min-width: 9.5em; } }
