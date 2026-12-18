@@ -7,17 +7,14 @@
  *   Recovery (once per long rest).
  *   Long Rest: full HP, temp HP gone, all hit dice and spell slots back, death saves cleared.
  *
- * Racial abilities with limited uses (js/raceUses.js) come back too. What the sheet doesn't
- * track (Rage, Ki/Focus, Channel Divinity...) is listed as a reminder for each class; class and
- * subclass features with limited uses (js/classUses.js) are reset too.
+ * The trackers (racial, class, subclass, feat and the player's own, js/trackers.js) come back
+ * too, each by its own rest rule.
  *
  * `who` is the open sheet: {owner, name, data}, where data() returns its saved data
  * (playerChar/<owner>/<name>).
  */
 import { setDoc, showPopup } from './viMethods.js';
-import { raceUsesToClear, raceInfo } from './raceUses.js';
-import { featUsesToClear, featInfo } from './featUses.js';
-import { classUsesReset, classInfo } from './classUses.js';
+import { trackersReset, trackerLines } from './trackers.js';
 
 let open = false; //One rest popup at a time
 
@@ -114,89 +111,35 @@ function classesOf(who)
     return found;
 }
 
-/** What each class gets back that the sheet doesn't track (2024 rules). */
+/**
+ * What comes back that isn't a tracker (the class features with uses are, js/trackers.js):
+ * a Warlock's Pact Magic slots on a short rest.
+ */
 function remindersFor(classes, type)
 {
-    let list = [];
-    let atLeast = (c, lv) => c.level == null || c.level >= lv;
-    for(let c of classes)
-    {
-        let add = (text) => list.push(`<b>${c.name}:</b> ${text}`);
-        if(type == "short")
-        {
-            switch(c.name)
-            {
-                case "Barbarian": add("regain one use of Rage."); break;
-                case "Bard": if(atLeast(c, 5)){add("regain all uses of Bardic Inspiration (Font of Inspiration).");} break;
-                case "Cleric": if(atLeast(c, 2)){add("regain one use of Channel Divinity.");} break;
-                case "Druid": if(atLeast(c, 2)){add("regain one use of Wild Shape.");} break;
-                case "Fighter": add("regain one use of Second Wind" + (atLeast(c, 2) ? ", and Action Surge." : ".")); break;
-                case "Monk": if(atLeast(c, 2)){add("regain all Focus Points.");} break;
-                case "Paladin": if(atLeast(c, 3)){add("regain one use of Channel Divinity.");} break;
-                case "Sorcerer": if(atLeast(c, 5)){add("Sorcerous Restoration: regain sorcery points up to half your Sorcerer level (once per long rest).");} break;
-                case "Warlock": add("all Pact Magic spell slots come back."); break;
-                case "Wizard": add("Arcane Recovery (once per long rest)."); break;
-            }
-        }
-        else
-        {
-            switch(c.name)
-            {
-                case "Artificer": add("Flash of Genius and other once-a-day features come back."); break;
-                case "Barbarian": add("all uses of Rage."); break;
-                case "Bard": add("all uses of Bardic Inspiration."); break;
-                case "Cleric": add("all uses of Channel Divinity" + (atLeast(c, 10) ? ", and Divine Intervention." : ".")); break;
-                case "Druid": add("all uses of Wild Shape."); break;
-                case "Fighter": add("all uses of Second Wind and Action Surge" + (atLeast(c, 9) ? ", and Indomitable." : ".")); break;
-                case "Monk": add("all Focus Points."); break;
-                case "Paladin": add("Lay on Hands is refilled, and all uses of Channel Divinity."); break;
-                case "Ranger": add("free castings of Hunter's Mark (Favored Enemy)."); break;
-                case "Sorcerer": add("all Sorcery Points" + (atLeast(c, 5) ? ", and Sorcerous Restoration can be used again." : ".")); break;
-                case "Warlock": add("Pact Magic slots" + (atLeast(c, 11) ? " and Mystic Arcanum spells." : ".")); break;
-                case "Wizard": add("Arcane Recovery can be used again."); break;
-            }
-        }
-    }
-    return list;
+    return type == "short" && classes.some((c) => c.name == "Warlock") ? ["<b>Warlock:</b> all Pact Magic spell slots come back."] : [];
 }
 
 /** A number box with the dashboard's + and - buttons either side. */
 const stepper = (attrs) => `<span class="restStepper"><button type="button" class="inOrDe restStep" data-step="1">+</button><input type="number" ${attrs} min="0" step="1" value="0"><button type="button" class="inOrDe restStep" data-step="-1">-</button></span>`;
 
-/** The "Also comes back" list: the racial abilities first, then feats, then the class reminders. */
-const remindersHtml = (list, race = null, feat = null) =>
+/** The "Also comes back" list: the trackers by category (js/trackers.js), then the class reminders. */
+const remindersHtml = (list, lines = []) =>
 {
-    let items = [race, feat].filter(Boolean).map((r) => `<b>${esc(r.title)}:</b> ${esc(r.list)}.`).concat(list);
+    let items = lines.map((r) => `<b>${esc(r.title)}:</b> ${esc(r.list)}.`).concat(list);
     return items.length ? `<div class="restReminders"><p>Also comes back:</p><ul>${items.map((r) => `<li>${r}</li>`).join("")}</ul></div>` : "";
 };
 
-/** {title: "Fire Genasi", list: "Burning Hands and Flame Blade"} for the racial abilities a rest brings back, or "". */
-function raceLine(who, type)
+/** "Fighter (Battle Master): One use of Second Wind, Action Surge back." per category, for what a rest put back (trackersReset's list). */
+function backHtml(reset)
 {
-    let info = raceInfo(stats(who));
-    let names = (info?.abilities ?? []).filter((a) => type == "long" || a.short).map((a) => a.name);
-    if(!names.length){return "";}
-    let list = names.length == 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-    return {title: info.title, list, many: names.length > 1};
-}
-
-/** {title: "Feats", list: "Lucky and Misty Step"} for the feat uses a rest brings back, or "". */
-function featLine(who, type)
-{
-    let info = featInfo(stats(who));
-    let names = [...new Set((info?.abilities ?? []).filter((a) => type == "long" || a.short).map((a) => a.label))];
-    if(!names.length){return "";}
-    let list = names.length == 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-    return {title: info.title, list, many: names.length > 1};
-}
-
-/** "Fighter (Battle Master): One use of Second Wind, Action Surge back." for what a rest put back (classUsesReset's list), or "". */
-function classHtml(who, reset)
-{
-    let names = [...new Set(reset.map((r) => r[2]))];
-    if(!names.length){return "";}
-    let text = names.join(", ").replace(/^./, (c) => c.toUpperCase());
-    return `<p class="restLine"><b>${esc(classInfo(stats(who))?.title ?? "Class")}:</b> ${esc(text)} back.</p>`;
+    let groups = new Map();
+    for(let [, , label, category] of reset)
+    {
+        if(!groups.has(category)){groups.set(category, []);}
+        if(!groups.get(category).includes(label)){groups.get(category).push(label);}
+    }
+    return [...groups].map(([category, names]) => `<p class="restLine"><b>${esc(category)}:</b> ${esc(names.join(", ").replace(/^./, (c) => c.toUpperCase()))} back.</p>`).join("");
 }
 
 const raceHtml = (r) => r ? `<p class="restLine"><b>${esc(r.title)}:</b> ${esc(r.list)} ${r.many ? "come" : "comes"} back.</p>` : "";
@@ -275,7 +218,7 @@ async function shortRestPopup(who)
             + `</div>`;
     }
 
-    html += remindersHtml(remindersFor(classes.filter((c) => !(c.name == "Warlock" && onlyWarlock) && !(c.name == "Wizard" && canRecover)), "short"), raceLine(who, "short"), featLine(who, "short"));
+    html += remindersHtml(remindersFor(classes.filter((c) => !(c.name == "Warlock" && onlyWarlock) && !(c.name == "Wizard" && canRecover)), "short"), trackerLines(s, "short"));
 
     let doc = popupDoc();
     let waiting = showPopup({title: `Short Rest: ${nameOf(who)}`, html, boxClass: "restPopup",
@@ -348,13 +291,8 @@ async function shortRestPopup(who)
 
     //Spell slots
     let slotNote = "";
-    let raceBack = raceLine(who, "short");
-    let featBack = featLine(who, "short");
-    for(let key of raceUsesToClear(s, "short")){setDoc(`${base(who)}/stats/${key}`, false);}
-    for(let key of featUsesToClear(s, "short")){setDoc(`${base(who)}/stats/${key}`, false);}
-    let classReset = classUsesReset(s, "short");
-    let classBack = classHtml(who, classReset); //(before the rest changes anything)
-    for(let [key, value] of classReset){setDoc(`${base(who)}/stats/${key}`, value);}
+    let trackerReset = trackersReset(s, "short"); //Racial, class, feat and their own trackers (js/trackers.js)
+    for(let [key, value] of trackerReset){setDoc(`${base(who)}/stats/${key}`, value);}
     if(onlyWarlock && Object.keys(used).length)
     {
         for(let keys of Object.values(used)){for(let key of keys){setDoc(`${base(who)}/stats/${key}`, false);}}
@@ -374,7 +312,7 @@ async function shortRestPopup(who)
         ? `<p class="restLine">Rolled ${parts.join(" + ")}, ${conText} Con each.</p><p class="restBig">+${gained} HP</p><p class="restLine">HP: <b>${newHp} / ${hp.max}</b>${healed > gained ? ` <span class="restNote">(${healed} rolled, capped at your max)</span>` : ""}</p>`
         : `<p class="restLine">No hit dice spent.</p>`;
     if(slotNote){result += `<p class="restLine">${esc(slotNote)}</p>`;}
-    result += raceHtml(raceBack) + classBack + raceHtml(featBack);
+    result += backHtml(trackerReset);
     await showPopup({title: "Short Rest done", html: result, boxClass: "restPopup"});
 }
 
@@ -389,15 +327,13 @@ async function confirmLongRest(who)
     try
     {
         let html = `<p class="restLine">Your HP goes back to full and temp HP goes away. All hit dice and spell slots come back, and death saves are cleared.</p>`
-            + remindersHtml(remindersFor(classesOf(who), "long"), raceLine(who, "long"), featLine(who, "long"));
+            + remindersHtml(remindersFor(classesOf(who), "long"), trackerLines(stats(who), "long"));
         let go = await showPopup({title: `Long Rest: ${nameOf(who)}`, html, boxClass: "restPopup",
             buttons: [{label: "Take Long Rest", value: true, primary: true}, {label: "Cancel", value: null}]});
         if(!go){return;}
-        let race = raceLine(who, "long"); //(before the rest clears anything)
-        let feat = featLine(who, "long");
-        let classBack = classHtml(who, classUsesReset(stats(who), "long"));
+        let lines = trackerLines(stats(who), "long"); //(before the rest clears anything)
         let hp = longRest(who);
-        await showPopup({title: "Long Rest done", html: `<p class="restBig">${hp.max} / ${hp.max} HP</p><p class="restLine">Hit dice and spell slots restored.</p>` + raceHtml(race) + classBack + raceHtml(feat), boxClass: "restPopup"});
+        await showPopup({title: "Long Rest done", html: `<p class="restBig">${hp.max} / ${hp.max} HP</p><p class="restLine">Hit dice and spell slots restored.</p>` + lines.map(raceHtml).join(""), boxClass: "restPopup"});
     }
     finally{open = false;}
 }
@@ -411,9 +347,7 @@ function longRest(who)
     setDoc(`${base(who)}/stats/multiclassHitDice`, dice);
     for(let keys of Object.values(usedSlotsOf(who))){for(let key of keys){setDoc(`${base(who)}/stats/${key}`, false);}}
     if(stats(who)["arcaneRecoveryUsed"]){setDoc(`${base(who)}/stats/arcaneRecoveryUsed`, false);}
-    for(let key of raceUsesToClear(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, false);}
-    for(let key of featUsesToClear(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, false);}
-    for(let [key, value] of classUsesReset(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, value);}
+    for(let [key, value] of trackersReset(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, value);}
     clearDeathSaves(who);
     return hp;
 }

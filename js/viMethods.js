@@ -527,8 +527,9 @@ function fitToScreen(doc, backdrop, box)
  *   html:    trusted markup from the site's own data (e.g. a spell card)
  *   boxClass: extra class for the box (popupSpell, popupTall)
  *   stayOpen: true means clicking outside or Esc doesn't close it (the spell editor)
+ *   onOpen:  onOpen(box, close) is called once it's shown, to wire up a form inside it
  */
-export function showPopup({title = "", message = "", html = "", boxClass = "", buttons = [{label: "Done", value: true, primary: true}], input = null, copy = false, dismissValue = null, stayOpen = false} = {})
+export function showPopup({title = "", message = "", html = "", boxClass = "", buttons = [{label: "Done", value: true, primary: true}], input = null, copy = false, dismissValue = null, stayOpen = false, onOpen = null} = {})
 {
     let doc = document;
     try{if(window.top.document.body){doc = window.top.document;}}catch(e){} //Same site: draw on the top page
@@ -602,6 +603,7 @@ export function showPopup({title = "", message = "", html = "", boxClass = "", b
         backdrop.appendChild(box);
         doc.body.appendChild(backdrop);
         stopFit = fitToScreen(doc, backdrop, box);
+        onOpen?.(box, close); //Lets a form wire up its own fields and buttons (close(value) resolves the popup)
         doc.addEventListener("keydown", keys, true);
         (field ?? row.querySelector(".popupPrimary") ?? row.lastChild)?.focus({preventScroll: true});
         if(field && copy){field.select();}

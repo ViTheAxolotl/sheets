@@ -23,7 +23,7 @@
  * row shows just that spell: right-click rolls it, its name shows the spell card
  * (which says which feat it's from), ✎ changes it.
  */
-import { makeUseRow, tickUses, spellNames } from './raceUses.js';
+import { spellNames } from './raceUses.js';
 import { setDoc, showPopup } from './viMethods.js';
 
 const FIELDS = ["feats", "equipment", "additionalFeat&Traits", "infusion"];
@@ -159,7 +159,7 @@ export function featInfo(stats)
  * Asks which spell a feat gave them (a dropdown of the level 1 spells, the feat's rule above it)
  * and saves it as stats/featChoice-<id>.
  */
-async function chooseSpell(who, a)
+export async function chooseSpell(who, a)
 {
     let esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
     let names = await spellNames("1");
@@ -174,57 +174,4 @@ async function chooseSpell(who, a)
     let value = select?.value ?? "";
     if(select){select.onchange = () => {value = select.value;};}
     if(await waiting && value){setDoc(`${who}/stats/featChoice-${a.id}`, value);}
-}
-
-/** Saved keys of used feat abilities to clear on a rest ("long": all, "short": the short-rest ones). */
-export function featUsesToClear(stats, type)
-{
-    let info = featInfo(stats);
-    let shortIds = new Set((info?.abilities ?? []).filter((a) => a.short).map((a) => a.id));
-    return Object.keys(stats ?? {}).filter((key) =>
-    {
-        let match = key.match(/^feat-(.+)-\d+$/);
-        return match && stats[key] == true && (type == "long" || shortIds.has(match[1]));
-    });
-}
-
-/**
- * sheet() returns the open sheet as {base: "playerChar/<owner>/<sheet>", stats} (or null to
- * hide). Returns show(), to call whenever the data changes.
- */
-export function setUpFeatUses(sheet)
-{
-    let area = document.getElementById("featUses");
-    let drawnFor = null;
-
-    return function show()
-    {
-        if(!area){return;}
-        let open = sheet();
-        let who = open?.base;
-        let stats = open?.stats ?? null;
-        let info = stats ? featInfo(stats) : null;
-        if(!info){area.hidden = true; drawnFor = null; return;}
-        area.hidden = false;
-
-        let key = `${who}|${info.abilities.map((a) => a.id + a.count + (a.chosen ?? "")).join(",")}`;
-        if(key != drawnFor)
-        {
-            drawnFor = key;
-            let title = document.createElement("h6");
-            title.className = "raceUsesTitle";
-            title.textContent = info.title;
-            title.title = info.feats.join(", ");
-            let list = document.createElement("div");
-            list.className = "raceUsesList";
-            for(let a of info.abilities)
-            {
-                let row = {...a, tip: a.label == a.featName || a.chosen ? a.tip : `${a.featName}: ${a.tip.replace(/^[^:]*:\s*/, "")}`};
-                if(a.choose){row.choose = () => chooseSpell(who, {...a});}
-                list.appendChild(makeUseRow(row, who, "feat"));
-            }
-            area.replaceChildren(title, list);
-        }
-        tickUses(area, stats);
-    };
 }
