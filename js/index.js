@@ -21,7 +21,7 @@
 import { ref, onValue } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-database.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js';
 import { toTitleCase, auth, database, setDoc, reload, deleteDoc, handleImageUpload, clenseInput, popupAlert, popupConfirm, showPopup } from './viMethods.js';
-import { fullScreenButton, isFull } from './fullScreen.js';
+import { fullScreenButton, isFull } from './expandView.js';
 import { runImport, saveImport } from './sheetImport.js';
 import { setUpRest } from './rest.js';
 import { setUpSlotBar } from './slotBar.js';
