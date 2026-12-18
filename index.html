@@ -61,14 +61,14 @@
           <div class = "controlsRow">
           <div id = "hp" style="margin: 0px 5vw;">
             <h6 class="labelS">Current Hp:</h6>
-            <button class="inOrDe hpStep" name="current" type="button">+</button>
-            <input class = "numberInput" type = "number" value = "" min = "0" step="1" id = "current"/>
-            <button class="inOrDe hpStep" name="current" type="button">-</button>
+            <button class="inOrDe hpStep" name="current" type="button" title="Lose 1 HP">-</button>
+            <span class="hpShow" id="current"></span>
+            <button class="inOrDe hpStep" name="current" type="button" title="Gain 1 HP">+</button>
             <button id="restBtn" class="gridButton" type="button" title="Take a short or long rest">Rest</button>
             <h6 class="labelS">Temp Hp:</h6>
-            <button class="inOrDe hpStep" name="temp" type="button">+</button>
-            <input class = "numberInput" type = "number" value = "" min = "0" step="1" id = "temp"/>
-            <button class="inOrDe hpStep" name="temp" type="button">-</button>
+            <button class="inOrDe hpStep" name="temp" type="button" title="Lose 1 temp HP">-</button>
+            <span class="hpShow" id="temp"></span>
+            <button class="inOrDe hpStep" name="temp" type="button" title="Gain 1 temp HP">+</button>
             <h6 id="ac" class="labelS"></h6>
           </div>
           <div class="controlsRight">

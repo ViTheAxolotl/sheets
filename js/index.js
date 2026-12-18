@@ -1017,7 +1017,19 @@ window.uploadFile = uploadFile;
 
 const openStats = () => openSheet ? wholeChar?.[openSheet.owner]?.[openSheet.name]?.["stats"] : null;
 
-/** Hooks up the HP buttons and boxes, and the Rest button (js/rest.js). */
+/**
+ * Shows the HP as text between the - and + buttons ("12 / 30", and the temp HP); the buttons
+ * are the only way to change them here. value is kept on the element as data-value.
+ */
+function showHp(which, value, max)
+{
+    let box = document.getElementById(which);
+    if(!box){return;}
+    box.dataset.value = value;
+    box.textContent = which == "current" ? `${value} / ${max > 0 ? max : "?"}` : `${value}`;
+}
+
+/** Hooks up the HP buttons, and the Rest button (js/rest.js). */
 function setUpHpControls()
 {
     let boxes = {current: document.getElementById("current"), temp: document.getElementById("temp")};
@@ -1031,15 +1043,14 @@ function setUpHpControls()
         let max = parseInt(s["maxHp"]);
         value = Math.max(0, parseInt(value) || 0);
         if(which == "current" && max > 0){value = Math.min(value, max);}
-        boxes[which].value = value;
+        showHp(which, value, max);
         setDoc(`playerChar/${openSheet.owner}/${openSheet.name}/stats/${saveTo[which]}`, `${value}`);
     };
 
     for(let button of document.getElementsByClassName("hpStep"))
     {
-        button.onclick = () => save(button.name, (parseInt(boxes[button.name].value) || 0) + (button.textContent == "+" ? 1 : -1));
+        button.onclick = () => save(button.name, (parseInt(boxes[button.name].dataset.value) || 0) + (button.textContent == "+" ? 1 : -1));
     }
-    for(let which of ["current", "temp"]){boxes[which].onchange = () => save(which, boxes[which].value);}
 
     showTrackers = setUpTrackers(() => openSheet && {base: `playerChar/${openSheet.owner}/${openSheet.name}`, stats: openStats(), presets: wholeChar?.[openSheet.owner]?.[openSheet.name]?.["presets"]});
     showSlotBar = setUpSlotBar(() => openSheet && {base: `playerChar/${openSheet.owner}/${openSheet.name}`, stats: openStats()});
@@ -1053,11 +1064,7 @@ function showHpControls()
     showTrackers();
     let s = openStats();
     if(!s){return;}
-    for(let [id, key] of [["current", "currentHp"], ["temp", "tempHp"]])
-    {
-        let box = document.getElementById(id);
-        if(box && document.activeElement != box){box.value = parseInt(s[key]) || 0;}
-    }
+    for(let [id, key] of [["current", "currentHp"], ["temp", "tempHp"]]){showHp(id, parseInt(s[key]) || 0, parseInt(s["maxHp"]));}
     document.getElementById("ac").textContent = `AC: ${s["AC"] || 10}`;
     document.getElementById("controlsName").textContent = s["name"] || openSheet.name;
 }

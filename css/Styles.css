@@ -748,7 +748,7 @@ table, .itemSearch, #itemImg
 #hp
 {
     display: grid;
-    grid-template-columns: auto 48px 84px 48px auto;
+    grid-template-columns: auto 48px minmax(84px, max-content) 48px auto;
     justify-content: start;
     align-items: center;
     gap: 8px 6px;
@@ -2136,6 +2136,8 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .hpControls { text-align: left; }
 .hpControls #hp { justify-content: start; }
 #controlsName { font-size: clamp(1.8rem, 3.4vw, 2.4rem); margin: 4px 0 14px; text-align: center; }
+/* HP and temp HP as text between - and + (the buttons are the only way to change them) */
+#hp .hpShow { text-align: center; font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
 #hp #restBtn { width: auto; min-width: max-content; height: 38px; margin: 0 0 0 8px; padding: 0 18px; }
 #hp #ac { font-size: 1.1rem; }
 
