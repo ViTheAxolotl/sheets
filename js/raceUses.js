@@ -194,7 +194,7 @@ export function raceInfo(stats)
  * Right-click on an ability: a spell opens the site's spell card (looked up like any other
  * spell); anything else shows what it does.
  */
-async function describe(a)
+export async function describe(a)
 {
     let isSpell = a.spell ?? a.tip.includes(`cast ${a.name}`);
     let found = isSpell ? await findSpell(a.name).catch(() => null) : null;
@@ -211,6 +211,7 @@ async function use(a)
     if(!roll(a.name, true))
     {
         if(a.spell ?? a.tip.includes(`cast ${a.name}`)){describe(a); return true;} //A spell with no dice (Misty Step): its card
+        if(a.quiet){return true;} //A class feature with nothing to roll (Action Surge): just marked spent
         showPopup({title: a.name, message: `${a.name} has nothing to roll, so one use is just marked spent. Here's what it does:\n\n${a.desc ?? a.tip}`, boxClass: "restPopup"});
     }
     return true;

@@ -8,7 +8,8 @@
  *   Long Rest: full HP, temp HP gone, all hit dice and spell slots back, death saves cleared.
  *
  * Racial abilities with limited uses (js/raceUses.js) come back too. What the sheet doesn't
- * track (Rage, Ki/Focus, Channel Divinity...) is listed as a reminder for each class.
+ * track (Rage, Ki/Focus, Channel Divinity...) is listed as a reminder for each class; class and
+ * subclass features with limited uses (js/classUses.js) are reset too.
  *
  * `who` is the open sheet: {owner, name, data}, where data() returns its saved data
  * (playerChar/<owner>/<name>).
@@ -16,6 +17,7 @@
 import { setDoc, showPopup } from './viMethods.js';
 import { raceUsesToClear, raceInfo } from './raceUses.js';
 import { featUsesToClear, featInfo } from './featUses.js';
+import { classUsesReset, classInfo } from './classUses.js';
 
 let open = false; //One rest popup at a time
 
@@ -188,6 +190,15 @@ function featLine(who, type)
     return {title: info.title, list, many: names.length > 1};
 }
 
+/** "Fighter (Battle Master): One use of Second Wind, Action Surge back." for what a rest put back (classUsesReset's list), or "". */
+function classHtml(who, reset)
+{
+    let names = [...new Set(reset.map((r) => r[2]))];
+    if(!names.length){return "";}
+    let text = names.join(", ").replace(/^./, (c) => c.toUpperCase());
+    return `<p class="restLine"><b>${esc(classInfo(stats(who))?.title ?? "Class")}:</b> ${esc(text)} back.</p>`;
+}
+
 const raceHtml = (r) => r ? `<p class="restLine"><b>${esc(r.title)}:</b> ${esc(r.list)} ${r.many ? "come" : "comes"} back.</p>` : "";
 
 /* ------------------------------------------------------------------------------------ *
@@ -240,7 +251,7 @@ async function shortRestPopup(who)
     //Arcane Recovery: slots with levels adding up to half the Wizard level (rounded up), none 6th+
     let recoveryBudget = wizard ? Math.ceil((wizard.level ?? num(s["lv"], 1)) / 2) : 0;
     let recoverable = Object.keys(used).map(Number).filter((l) => l <= 5);
-    let canRecover = wizard && s["arcaneRecoveryUsed"] != true && recoverable.length > 0;
+    let canRecover = wizard && s["arcaneRecoveryUsed"] != true && s["class-wizard-arcaneRecovery-0"] != true && recoverable.length > 0; //(also the class-feature icon, js/classUses.js)
 
     let conText = `${con >= 0 ? "+" : ""}${con}`;
     let html = `<p class="restLine">HP: <b>${hp.current} / ${hp.max}</b></p>`;
@@ -341,6 +352,9 @@ async function shortRestPopup(who)
     let featBack = featLine(who, "short");
     for(let key of raceUsesToClear(s, "short")){setDoc(`${base(who)}/stats/${key}`, false);}
     for(let key of featUsesToClear(s, "short")){setDoc(`${base(who)}/stats/${key}`, false);}
+    let classReset = classUsesReset(s, "short");
+    let classBack = classHtml(who, classReset); //(before the rest changes anything)
+    for(let [key, value] of classReset){setDoc(`${base(who)}/stats/${key}`, value);}
     if(onlyWarlock && Object.keys(used).length)
     {
         for(let keys of Object.values(used)){for(let key of keys){setDoc(`${base(who)}/stats/${key}`, false);}}
@@ -351,6 +365,7 @@ async function shortRestPopup(who)
     {
         for(let [level, n] of recovered){for(let key of used[level].slice(0, n)){setDoc(`${base(who)}/stats/${key}`, false);}}
         setDoc(`${base(who)}/stats/arcaneRecoveryUsed`, true);
+        setDoc(`${base(who)}/stats/class-wizard-arcaneRecovery-0`, true); //Its icon on the dashboard
         slotNote = `Arcane Recovery: ${recovered.map(([l, n]) => `${n} level ${l}`).join(", ")} slot${recovered.reduce((s, [, n]) => s + n, 0) == 1 ? "" : "s"} back.`;
     }
 
@@ -359,7 +374,7 @@ async function shortRestPopup(who)
         ? `<p class="restLine">Rolled ${parts.join(" + ")}, ${conText} Con each.</p><p class="restBig">+${gained} HP</p><p class="restLine">HP: <b>${newHp} / ${hp.max}</b>${healed > gained ? ` <span class="restNote">(${healed} rolled, capped at your max)</span>` : ""}</p>`
         : `<p class="restLine">No hit dice spent.</p>`;
     if(slotNote){result += `<p class="restLine">${esc(slotNote)}</p>`;}
-    result += raceHtml(raceBack) + raceHtml(featBack);
+    result += raceHtml(raceBack) + classBack + raceHtml(featBack);
     await showPopup({title: "Short Rest done", html: result, boxClass: "restPopup"});
 }
 
@@ -380,8 +395,9 @@ async function confirmLongRest(who)
         if(!go){return;}
         let race = raceLine(who, "long"); //(before the rest clears anything)
         let feat = featLine(who, "long");
+        let classBack = classHtml(who, classUsesReset(stats(who), "long"));
         let hp = longRest(who);
-        await showPopup({title: "Long Rest done", html: `<p class="restBig">${hp.max} / ${hp.max} HP</p><p class="restLine">Hit dice and spell slots restored.</p>` + raceHtml(race) + raceHtml(feat), boxClass: "restPopup"});
+        await showPopup({title: "Long Rest done", html: `<p class="restBig">${hp.max} / ${hp.max} HP</p><p class="restLine">Hit dice and spell slots restored.</p>` + raceHtml(race) + classBack + raceHtml(feat), boxClass: "restPopup"});
     }
     finally{open = false;}
 }
@@ -397,6 +413,7 @@ function longRest(who)
     if(stats(who)["arcaneRecoveryUsed"]){setDoc(`${base(who)}/stats/arcaneRecoveryUsed`, false);}
     for(let key of raceUsesToClear(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, false);}
     for(let key of featUsesToClear(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, false);}
+    for(let [key, value] of classUsesReset(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, value);}
     clearDeathSaves(who);
     return hp;
 }

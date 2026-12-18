@@ -248,8 +248,10 @@ export function createCard(title, text, location)
 /* ------------------------------------------------------------------------------------ *
  *  Long-press = right-click on phones                                                  *
  *  Phones have no right button (and iPhones never send a right-click), so holding a    *
- *  finger still for half a second sends one to whatever is under it: the map ruler,   *
- *  the sheet's right-click rolls (stats, initiative, spells, actions) and so on.        *
+ *  finger still for half a second sends one to whatever is under it, but only on    *
+ *  things that have a right-click (an oncontextmenu handler: stats, initiative,       *
+ *  spells, actions, abilities). Anywhere else (text boxes) the phone's own             *
+ *  hold-to-select works.                                                               *
  *  Moving the finger (scrolling) cancels it, and the tap that ends a long-press isn't  *
  *  also counted as a click. Android's own long-press right-click isn't doubled.        *
  * ------------------------------------------------------------------------------------ */
@@ -262,6 +264,8 @@ export function createCard(title, text, location)
     const SLOP = 10; //How far (px) the finger may wander and still count as holding still
     let timer = null, start = null, fired = false, touching = false;
     let cancel = () => {clearTimeout(timer); timer = null;};
+    //Only things with a right-click action: an oncontextmenu handler, or marked data-right-click (the map ruler)
+    let hasRightClick = (el) => {for(let n = el; n && n.nodeType == 1; n = n.parentElement){if(typeof n.oncontextmenu == "function" || n.dataset?.rightClick){return true;}} return false;};
     //After a long-press acts (often opening another screen under the finger), the phone would
     //go on to select text with the same held finger: no selecting until the finger lifts
     let docs = () => {let list = [document]; try{if(window.top.document != document){list.push(window.top.document);}}catch(e){} return list;};
@@ -293,7 +297,7 @@ export function createCard(title, text, location)
         cancel();
         fired = false;
         touching = e.touches.length == 1;
-        if(!touching){return;}
+        if(!touching || !hasRightClick(e.target)){return;} //Nothing to right-click: leave the hold to the phone (selecting text)
 
         let t = e.touches[0];
         start = {x: t.clientX, y: t.clientY, target: e.target, at: Date.now()};
