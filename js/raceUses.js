@@ -20,6 +20,41 @@ import { descriptionHtml } from './spellText.js';
 const SPELL_SERVICE = "https://statblock.vitheaxolotl.workers.dev";
 let spellList = null; //The D&D site's spell list plus the Worker's additions, loaded on first use
 
+let abilityList = null; //The D&D site's ability list plus the Worker's additions, loaded on first use
+
+/** The shared ability list ({tag: {Name: ability}}), loaded once. */
+function abilities()
+{
+    abilityList ??= (async () =>
+    {
+        let list = await fetch("https://dnd.axol-apps.com/src/actions.json").then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+        let extra = await fetch(`${SPELL_SERVICE}/abilities`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+        for(let [tag, more] of Object.entries(extra ?? {})){Object.assign(list[tag] ??= {}, more);}
+        return list;
+    })();
+    return abilityList;
+}
+
+/** An ability (class feature, feat...) by name: {key, ability} from the shared list, else through the Worker (Open5e). */
+export async function findAbility(name)
+{
+    let target = String(name ?? "").trim().toLowerCase();
+    if(!target){return null;}
+    for(let list of Object.values(await abilities()))
+    {
+        for(let [key, ability] of Object.entries(list ?? {})){if(key != "hold" && key.toLowerCase() == target){return {key, ability};}}
+    }
+    let response = await fetch(`${SPELL_SERVICE}/ability?name=${encodeURIComponent(String(name).trim())}`).catch(() => null);
+    let data = response?.ok ? await response.json().catch(() => null) : null;
+    return data?.ability ? {key: data.ability.name, ability: data.ability} : null;
+}
+
+/** Every ability name on the shared list (for the trackers' links). */
+export async function allAbilityNames()
+{
+    return Object.values(await abilities()).flatMap((list) => Object.keys(list ?? {}).filter((k) => k != "hold"));
+}
+
 /** Every spell name on the shared list (for the trackers' spell links). */
 export async function allSpellNames()
 {
