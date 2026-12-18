@@ -15,6 +15,7 @@
  */
 import { setDoc, showPopup } from './viMethods.js';
 import { raceUsesToClear, raceInfo } from './raceUses.js';
+import { featUsesToClear, featInfo } from './featUses.js';
 
 let open = false; //One rest popup at a time
 
@@ -160,10 +161,10 @@ function remindersFor(classes, type)
 /** A number box with the dashboard's + and - buttons either side. */
 const stepper = (attrs) => `<span class="restStepper"><button type="button" class="inOrDe restStep" data-step="1">+</button><input type="number" ${attrs} min="0" step="1" value="0"><button type="button" class="inOrDe restStep" data-step="-1">-</button></span>`;
 
-/** The "Also comes back" list: the racial abilities first, then the class reminders. */
-const remindersHtml = (list, race = null) =>
+/** The "Also comes back" list: the racial abilities first, then feats, then the class reminders. */
+const remindersHtml = (list, race = null, feat = null) =>
 {
-    let items = (race ? [`<b>${esc(race.title)}:</b> ${esc(race.list)}.`] : []).concat(list);
+    let items = [race, feat].filter(Boolean).map((r) => `<b>${esc(r.title)}:</b> ${esc(r.list)}.`).concat(list);
     return items.length ? `<div class="restReminders"><p>Also comes back:</p><ul>${items.map((r) => `<li>${r}</li>`).join("")}</ul></div>` : "";
 };
 
@@ -172,6 +173,16 @@ function raceLine(who, type)
 {
     let info = raceInfo(stats(who));
     let names = (info?.abilities ?? []).filter((a) => type == "long" || a.short).map((a) => a.name);
+    if(!names.length){return "";}
+    let list = names.length == 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+    return {title: info.title, list, many: names.length > 1};
+}
+
+/** {title: "Feats", list: "Lucky and Misty Step"} for the feat uses a rest brings back, or "". */
+function featLine(who, type)
+{
+    let info = featInfo(stats(who));
+    let names = [...new Set((info?.abilities ?? []).filter((a) => type == "long" || a.short).map((a) => a.label))];
     if(!names.length){return "";}
     let list = names.length == 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
     return {title: info.title, list, many: names.length > 1};
@@ -253,7 +264,7 @@ async function shortRestPopup(who)
             + `</div>`;
     }
 
-    html += remindersHtml(remindersFor(classes.filter((c) => !(c.name == "Warlock" && onlyWarlock) && !(c.name == "Wizard" && canRecover)), "short"), raceLine(who, "short"));
+    html += remindersHtml(remindersFor(classes.filter((c) => !(c.name == "Warlock" && onlyWarlock) && !(c.name == "Wizard" && canRecover)), "short"), raceLine(who, "short"), featLine(who, "short"));
 
     let doc = popupDoc();
     let waiting = showPopup({title: `Short Rest: ${nameOf(who)}`, html, boxClass: "restPopup",
@@ -327,7 +338,9 @@ async function shortRestPopup(who)
     //Spell slots
     let slotNote = "";
     let raceBack = raceLine(who, "short");
+    let featBack = featLine(who, "short");
     for(let key of raceUsesToClear(s, "short")){setDoc(`${base(who)}/stats/${key}`, false);}
+    for(let key of featUsesToClear(s, "short")){setDoc(`${base(who)}/stats/${key}`, false);}
     if(onlyWarlock && Object.keys(used).length)
     {
         for(let keys of Object.values(used)){for(let key of keys){setDoc(`${base(who)}/stats/${key}`, false);}}
@@ -346,7 +359,7 @@ async function shortRestPopup(who)
         ? `<p class="restLine">Rolled ${parts.join(" + ")}, ${conText} Con each.</p><p class="restBig">+${gained} HP</p><p class="restLine">HP: <b>${newHp} / ${hp.max}</b>${healed > gained ? ` <span class="restNote">(${healed} rolled, capped at your max)</span>` : ""}</p>`
         : `<p class="restLine">No hit dice spent.</p>`;
     if(slotNote){result += `<p class="restLine">${esc(slotNote)}</p>`;}
-    result += raceHtml(raceBack);
+    result += raceHtml(raceBack) + raceHtml(featBack);
     await showPopup({title: "Short Rest done", html: result, boxClass: "restPopup"});
 }
 
@@ -361,13 +374,14 @@ async function confirmLongRest(who)
     try
     {
         let html = `<p class="restLine">Your HP goes back to full and temp HP goes away. All hit dice and spell slots come back, and death saves are cleared.</p>`
-            + remindersHtml(remindersFor(classesOf(who), "long"), raceLine(who, "long"));
+            + remindersHtml(remindersFor(classesOf(who), "long"), raceLine(who, "long"), featLine(who, "long"));
         let go = await showPopup({title: `Long Rest: ${nameOf(who)}`, html, boxClass: "restPopup",
             buttons: [{label: "Take Long Rest", value: true, primary: true}, {label: "Cancel", value: null}]});
         if(!go){return;}
         let race = raceLine(who, "long"); //(before the rest clears anything)
+        let feat = featLine(who, "long");
         let hp = longRest(who);
-        await showPopup({title: "Long Rest done", html: `<p class="restBig">${hp.max} / ${hp.max} HP</p><p class="restLine">Hit dice and spell slots restored.</p>` + raceHtml(race), boxClass: "restPopup"});
+        await showPopup({title: "Long Rest done", html: `<p class="restBig">${hp.max} / ${hp.max} HP</p><p class="restLine">Hit dice and spell slots restored.</p>` + raceHtml(race) + raceHtml(feat), boxClass: "restPopup"});
     }
     finally{open = false;}
 }
@@ -382,6 +396,7 @@ function longRest(who)
     for(let keys of Object.values(usedSlotsOf(who))){for(let key of keys){setDoc(`${base(who)}/stats/${key}`, false);}}
     if(stats(who)["arcaneRecoveryUsed"]){setDoc(`${base(who)}/stats/arcaneRecoveryUsed`, false);}
     for(let key of raceUsesToClear(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, false);}
+    for(let key of featUsesToClear(stats(who), "long")){setDoc(`${base(who)}/stats/${key}`, false);}
     clearDeathSaves(who);
     return hp;
 }

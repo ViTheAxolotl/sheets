@@ -2177,7 +2177,7 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .slotBarEmpty { opacity: .45; }
 
 /* ---- Racial abilities under the spell slots (js/raceUses.js) ---- */
-#raceUses { margin: 10px 0 4px; }
+#raceUses, #featUses { margin: 10px 0 4px; }
 .raceUsesTitle { margin: 0 0 6px; font-size: 1.05rem; color: #e6c77e; text-align: center; }
 .raceUsesPick { display: block; text-align: center; margin: 4px 0 8px; font-size: .95rem; }
 .raceUsesPick select { width: auto; margin-left: 6px; }
@@ -2193,3 +2193,5 @@ ul.rtChecklist > li.rtDone { text-decoration: line-through; text-decoration-colo
 .viewSpell, .raceUse, .expertise, #initLabel { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 /* Just after a long-press (viMethods longPressRightClick): no text selection while the finger is still down */
 .longPressing, .longPressing * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+.raceUseChange { background: none !important; border: none !important; box-shadow: none !important; height: auto; line-height: 1; padding: 0 2px; color: #e6c77e; cursor: pointer; font-size: .85rem; width: auto; min-width: 0; margin: 0; }
+.popupSpell .cardFrom { text-align: center; text-indent: 0; color: #6b4a1f; margin: -4px 0 8px; }

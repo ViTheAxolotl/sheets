@@ -20,6 +20,13 @@ import { descriptionHtml } from './spellText.js';
 const SPELL_SERVICE = "https://statblock.vitheaxolotl.workers.dev";
 let spellList = null; //The D&D site's spell list plus the Worker's additions, loaded on first use
 
+/** The names of the spells of one level on the shared list (for the feats' spell picker). */
+export async function spellNames(level)
+{
+    await findSpell("").catch(() => null); //Loads the list
+    return Object.values((await spellList)?.[level] ?? {}).map((spell) => spell?.name).filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+
 /** A spell by name: from the shared spell list, else through the spell Worker (Open5e). */
 async function findSpell(name)
 {
@@ -31,6 +38,7 @@ async function findSpell(name)
         return list;
     })();
     let target = name.toLowerCase();
+    if(!target){await spellList; return null;}
     for(let list of Object.values(await spellList))
     {
         for(let [key, spell] of Object.entries(list ?? {})){if(key.toLowerCase() == target || String(spell?.name ?? "").toLowerCase() == target){return {spell};}}
@@ -41,12 +49,13 @@ async function findSpell(name)
 }
 
 /** The spell card popup (as the sheet shows it). */
-function showSpellCard(spell)
+function showSpellCard(spell, note = null)
 {
     let line = (label, value) => `<p class="card-text">${label}: ${value ?? ""}</p>`;
     return showPopup({boxClass: "popupSpell", dismissValue: true, html:
         `<div class="card-body notes">
             <h5 class="card-title">${spell["name"]}</h5>
+            ${note ? `<p class="card-text cardFrom"><i>${String(note).replace(/</g, "&lt;")}</i></p>` : ""}
             ${line("Cast Time", spell["castTime"])}
             ${line("Range", spell["range"])}
             ${line("Components", spell["components"])}
@@ -187,18 +196,23 @@ export function raceInfo(stats)
  */
 async function describe(a)
 {
-    let isSpell = a.tip.includes(`cast ${a.name}`);
+    let isSpell = a.spell ?? a.tip.includes(`cast ${a.name}`);
     let found = isSpell ? await findSpell(a.name).catch(() => null) : null;
-    if(found?.spell){return showSpellCard(found.spell);}
+    if(found?.spell){return showSpellCard(found.spell, a.from);}
     return showPopup({title: a.name, message: a.desc ?? a.tip, boxClass: "restPopup"}); //(restPopup: left-aligned, no indent)
 }
 
 /** Right-click on an ability: roll it the way right-clicking a spell on the sheet does (stats.js). True once it's used. */
 async function use(a)
 {
+    if(a.spell === false){return true;} //Nothing to roll (a luck point...): just marked spent
     let roll = document.getElementById("statSheet")?.contentWindow?.rollByName;
     if(!roll){await showPopup({title: a.name, message: "The sheet is still loading. Try again in a moment."}); return false;}
-    if(!roll(a.name, true)){showPopup({title: a.name, message: `${a.name} has nothing to roll, so one use is just marked spent. Here's what it does:\n\n${a.desc ?? a.tip}`, boxClass: "restPopup"});}
+    if(!roll(a.name, true))
+    {
+        if(a.spell ?? a.tip.includes(`cast ${a.name}`)){describe(a); return true;} //A spell with no dice (Misty Step): its card
+        showPopup({title: a.name, message: `${a.name} has nothing to roll, so one use is just marked spent. Here's what it does:\n\n${a.desc ?? a.tip}`, boxClass: "restPopup"});
+    }
     return true;
 }
 
@@ -217,6 +231,55 @@ async function useAndMark(a, icons)
         if(!go){return;}
     }
     if(await use(a) && free){free.checked = true; free.onchange();}
+}
+
+/**
+ * One ability's row (shared with the feats, js/featUses.js): its name (click: description) and
+ * one icon per use, saved as <who>/stats/<prefix>-<id>-<n>. Right-click uses it and marks one
+ * spent. A feat's spell that hasn't been picked yet asks for it instead (a.choose).
+ */
+export function makeUseRow(a, who, prefix)
+{
+    let el = (tag, cls, text) => {let e = document.createElement(tag); if(cls){e.className = cls;} if(text != null){e.textContent = text;} return e;};
+    let item = el("div", "raceUse");
+    item.title = `${a.tip}\nClick the name for the full description, right-click to roll it (marks one use spent).`;
+    let label = el("div", "raceUseName", a.label ?? a.name);
+    let mustChoose = a.choose && !a.chosen;
+    label.onclick = () => mustChoose ? a.choose() : describe(a); //Clicking the name shows the description too
+    if(a.choose) //✎: pick a different one
+    {
+        let change = el("button", "raceUseChange", "✎");
+        change.type = "button";
+        change.title = mustChoose ? "Choose the spell" : "Change the spell";
+        change.onclick = (e) => {e.stopPropagation(); a.choose();};
+        label.append(" ", change);
+    }
+    if(mustChoose){item.title = `${a.tip}\nClick the name to choose the spell.`;}
+    item.appendChild(label);
+    let icons = el("div", "slotBarSlots");
+    for(let n = 0; n < a.count; n++)
+    {
+        let id = `${prefix}-${a.id}-${n}`;
+        let box = el("input");
+        box.type = "checkbox";
+        box.id = `bar-${id}`;
+        box.className = "spell-check-hidden";
+        box.dataset.use = id;
+        box.onchange = () => setDoc(`${who}/stats/${id}`, box.checked);
+        let icon = el("label", "spell-slot-label");
+        icon.setAttribute("for", box.id);
+        icon.title = `${a.label ?? a.name}${a.count > 1 ? ` (use ${n + 1})` : ""}: click to mark it used or unused`;
+        icons.append(box, icon);
+    }
+    item.appendChild(icons);
+    item.oncontextmenu = (e) => {e.preventDefault(); if(mustChoose){a.choose(); return;} useAndMark(a, icons);};
+    return item;
+}
+
+/** Ticks the icons from the saved stats (call after drawing, and on every change). */
+export function tickUses(area, stats)
+{
+    for(let box of area.querySelectorAll("input[data-use]")){box.checked = stats[box.dataset.use] == true;}
 }
 
 /** Saved keys of used racial abilities to clear on a rest ("long": all, "short": the short-rest ones). */
@@ -276,37 +339,12 @@ export function setUpRaceUses(sheet)
             if(info.abilities.length)
             {
                 let list = el("div", "raceUsesList");
-                for(let a of info.abilities)
-                {
-                    let item = el("div", "raceUse");
-                    item.title = `${a.tip}\nClick the name for the full description, right-click to roll it (marks one use spent).`;
-                    let label = el("div", "raceUseName", a.name);
-                    label.onclick = () => describe(a); //Clicking the name shows the description too
-                    item.appendChild(label);
-                    let icons = el("div", "slotBarSlots");
-                    for(let n = 0; n < a.count; n++)
-                    {
-                        let id = `race-${a.id}-${n}`;
-                        let box = el("input");
-                        box.type = "checkbox";
-                        box.id = `bar-${id}`;
-                        box.className = "spell-check-hidden";
-                        box.dataset.use = id;
-                        box.onchange = () => setDoc(`${who}/stats/${id}`, box.checked);
-                        let icon = el("label", "spell-slot-label");
-                        icon.setAttribute("for", box.id);
-                        icon.title = `${a.name}${a.count > 1 ? ` (use ${n + 1})` : ""}: click to mark it used or unused`;
-                        icons.append(box, icon);
-                    }
-                    item.appendChild(icons);
-                    item.oncontextmenu = (e) => {e.preventDefault(); useAndMark(a, icons);};
-                    list.appendChild(item);
-                }
+                for(let a of info.abilities){list.appendChild(makeUseRow(a, who, "race"));}
                 parts.push(list);
             }
             area.replaceChildren(...parts);
         }
 
-        for(let box of area.querySelectorAll("input[data-use]")){box.checked = stats[box.dataset.use] == true;}
+        tickUses(area, stats);
     };
 }
