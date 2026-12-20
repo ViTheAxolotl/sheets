@@ -582,7 +582,7 @@ export function showPopup({title = "", message = "", html = "", boxClass = "", b
         let keys = (e) =>
         {
             if(e.key == "Escape" && !stayOpen){e.preventDefault(); close(dismissValue);}
-            else if(e.key == "Enter" && (doc.activeElement == field || !field))
+            else if(e.key == "Enter" && (doc.activeElement == field || (!field && !doc.activeElement?.closest?.("input, textarea, select, button, [contenteditable]"))))
             {
                 let primary = buttons.find((b) => b.primary) ?? buttons[buttons.length - 1];
                 e.preventDefault();
